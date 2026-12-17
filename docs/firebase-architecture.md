@@ -40,7 +40,7 @@ Every match document must include `ownerUid`, a client-generated UUID document I
 - Only owner-verified ranked matches affect Elo. Elo starts at 1000.
 - Rating changes are stored as immutable, auditable events and applied idempotently by the application.
 
-Opponent and rating-event documents must include `ownerUid` matching the parent user's UID. All access is owner-scoped.
+Opponent and rating-event documents must include `ownerUid` matching the parent user's UID. Each rating event must reference a match belonging to that owner that is already verified and marked `ranked: true`. Rating events are immutable. All access is owner-scoped.
 
 ## Offline behavior
 Use IndexedDB for offline drafts and screenshots. Every draft gets a client-generated UUID. On reconnect, sync using that UUID as the Firestore document ID so retries do not create duplicate matches. A conflict must never silently overwrite a verified record.
