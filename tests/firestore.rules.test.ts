@@ -88,6 +88,16 @@ describe("NairobiDrift Firestore security rules", () => {
     }));
   });
 
+  it("prevents a guest profile from claiming another account's reserved player ID", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertFails(setDoc(doc(db, "players/player-b"), {
+      gamerTag: "Impersonator",
+      profileType: "guest",
+      linkedAuthUid: null,
+      createdByUid: "player-a",
+    }));
+  });
+
   it("prevents a user from editing another player's profile", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "players/player-a"), {
