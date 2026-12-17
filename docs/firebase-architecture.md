@@ -5,7 +5,7 @@
 - Cloud Firestore: owner-scoped match records, opponent profiles, settings, verification metadata and rating events.
 - Firebase Hosting: static React/Vite PWA.
 - Browser IndexedDB: offline drafts and original screenshot files.
-- Browser-side OCR: planned adapter; no paid server OCR or Cloud Functions.
+- Browser-side OCR: experimental Tesseract.js recognition; no paid server OCR or Cloud Functions.
 
 ## Hard free-plan boundary
 The project must remain on Firebase Spark. Do not link a Cloud Billing account, upgrade to Blaze, create Cloud Functions, or provision paid Google Cloud services.
@@ -44,3 +44,9 @@ Opponent and rating-event documents must include `ownerUid` matching the parent 
 
 ## Offline behavior
 Use IndexedDB for offline drafts and screenshots. Every draft gets a client-generated UUID. On reconnect, sync using that UUID as the Firestore document ID so retries do not create duplicate matches. A conflict must never silently overwrite a verified record.
+
+
+## Implemented client workflow
+The signed-in app provides Dashboard, Matches, Analytics, Opponents, Rankings, Tactics and Settings views. Match capture stores both team scorelines and optional side-by-side stats. Tesseract.js performs experimental OCR locally in the browser; the extracted values are editable before the owner submits the match. The owner action creates an unverified record and then performs the explicit verification update. Ranked verification writes a deterministic rating event keyed by match ID, and rating tracks are separated by EAFC edition.
+
+Screenshot files for online captures are saved to a separate IndexedDB object store on the same device. Offline drafts include their screenshot Blob and sync to Firestore when connectivity returns. Do not move screenshot binaries to Firestore or Firebase Storage under the Spark-only constraint.
