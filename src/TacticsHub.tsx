@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
-import { Check, Clipboard, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
+import { Check, Clipboard, Copy, Database, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
 import { db } from "./firebase";
 
 type Entry = { id: string; [key: string]: any };
 type Props = { uid: string; isAdmin: boolean };
-type Tab = "formations" | "codes" | "players";
+type Tab = "formations" | "codes" | "players" | "database";
 const formations = [
   ["4-3-1-2",27,33],["4-2-1-3",23,16],["4-3-3 Holding",12,6],["4-1-2-1-2 Narrow",9,11],
   ["4-4-1-1",7,8],["4-3-3 Attack",6,2],["4-2-3-1 Wide",3,3],["4-4-2",3,10],
@@ -18,7 +18,6 @@ const formations = [
 ] as const;
 const positions = ["GK","RB","CB","LB","CDM","CM","CAM","RM","LM","RW","LW","ST"];
 const percent = (n:number) => n < 1 ? "<1%" : n + "%";
-const stamp = (v:any) => v?.toDate ? v.toDate().toLocaleDateString() : "Recently submitted";
 
 export default function TacticsHub({uid,isAdmin}:Props) {
   const [tab,setTab]=useState<Tab>("formations");
@@ -27,6 +26,8 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   const [search,setSearch]=useState("");
   const [tactics,setTactics]=useState<Entry[]>([]);
   const [picks,setPicks]=useState<Entry[]>([]);
+  const [officialPlayers,setOfficialPlayers]=useState<Entry[]>([]);
+  const [providerMeta,setProviderMeta]=useState<Entry[]>([]);
   const [myTactics,setMyTactics]=useState<Entry[]>([]);
   const [myPicks,setMyPicks]=useState<Entry[]>([]);
   const [showTacticForm,setShowTacticForm]=useState(false);
@@ -38,10 +39,12 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   useEffect(()=>{
     const unsubT=onSnapshot(query(collection(db,"communityTactics"),where("status","==","approved")),s=>setTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const unsubP=onSnapshot(query(collection(db,"communityPlayerPicks"),where("status","==","approved")),s=>setPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
+    const external=onSnapshot(query(collection(db,"externalPlayers"),where("edition","==","FC 27")),s=>setOfficialPlayers(s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.isActive!==false)),e=>setNotice(e.message));
+    const meta=onSnapshot(query(collection(db,"playerDataMeta"),where("edition","==","FC 27")),s=>setProviderMeta(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const ownT=onSnapshot(isAdmin?collection(db,"communityTactics"):query(collection(db,"communityTactics"),where("createdByUid","==",uid)),s=>setMyTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const ownP=onSnapshot(isAdmin?collection(db,"communityPlayerPicks"):query(collection(db,"communityPlayerPicks"),where("createdByUid","==",uid)),s=>setMyPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
-    return ()=>{unsubT();unsubP();ownT();ownP();};
-  },[uid]);
+    return ()=>{unsubT();unsubP();external();meta();ownT();ownP();};
+  },[uid,isAdmin]);
   const rankedFormations=useMemo(()=>[...formations].sort((a,b)=>(sort==="community"?b[1]-a[1]:b[2]-a[2])),[sort]);
   const visibleTactics=useMemo(()=>tactics.filter(t=>(formationFilter==="All formations"||t.formation===formationFilter)&&(!search||String(t.formation+" "+t.code+" "+t.buildUpStyle).toLowerCase().includes(search.toLowerCase()))),[tactics,formationFilter,search]);
   const playerLeaders=useMemo(()=>{
@@ -65,6 +68,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   }
   const pendingTactics=isAdmin?myTactics.filter(x=>x.status==="pending"):[];
   const pendingPicks=isAdmin?myPicks.filter(x=>x.status==="pending"):[];
+  const reviewItems: Entry[] = [...pendingTactics.map(x=>({...x,kind:"tactic"})),...pendingPicks.map(x=>({...x,kind:"pick"}))];
   return <div className="tactics-hub">
     <section className="tactics-hero">
       <div><span className="eyebrow">NAIROBIDRIFT · FC 27 INTELLIGENCE</span><h2>Find your edge.</h2><p>Explore formations, share custom tactics and see which player picks the community rates.</p><div className="tactics-hero-meta"><span><Swords size={14}/> {formations.length} formations</span><span><Clipboard size={14}/> {tactics.length} approved codes</span><span><Users size={14}/> {picks.length} approved picks</span></div></div>
@@ -73,7 +77,8 @@ export default function TacticsHub({uid,isAdmin}:Props) {
     <div className="tactics-tabs" role="tablist">
       <button className={tab==="formations"?"active":""} onClick={()=>setTab("formations")}><Filter size={14}/> Formations</button>
       <button className={tab==="codes"?"active":""} onClick={()=>setTab("codes")}><Clipboard size={14}/> Tactics codes</button>
-      <button className={tab==="players"?"active":""} onClick={()=>setTab("players")}><Users size={14}/> Most-used players</button>
+      <button className={tab==="players"?"active":""} onClick={()=>setTab("players")}><Users size={14}/> Community picks</button>
+      <button className={tab==="database"?"active":""} onClick={()=>setTab("database")}><Database size={14}/> Player database</button>
     </div>
     {notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={14}/></button></div>}
     {tab==="formations"&&<>
@@ -89,11 +94,16 @@ export default function TacticsHub({uid,isAdmin}:Props) {
       <div className="panel tactics-own-submissions"><h4>Your submissions</h4>{myTactics.length?myTactics.map(t=><div key={t.id} className="submission-row"><span>{t.formation} · {t.code}</span><b className={"submission-status "+t.status}>{t.status}</b></div>):<p className="muted">You have not submitted a tactic yet.</p>}</div>
     </>}
     {tab==="players"&&<>
-      <div className="tactics-section-head"><div><span className="eyebrow">COMMUNITY PLAYER PICKS</span><h3>Most-used players</h3><p>Rankings are calculated from approved NairobiDrift submissions. No invented usage percentages.</p></div><button className="primary-button compact" onClick={()=>setShowPickForm(v=>!v)}><Plus size={14}/> Submit a player</button></div>
+      <div className="tactics-section-head"><div><span className="eyebrow">COMMUNITY PLAYER PICKS</span><h3>Community player picks</h3><p>Community submissions are shown separately from official external player records. Counts reflect approved NairobiDrift picks only.</p></div><button className="primary-button compact" onClick={()=>setShowPickForm(v=>!v)}><Plus size={14}/> Submit a player</button></div>
       {showPickForm&&<form className="panel tactics-submit-form" onSubmit={submitPick}><div className="panel-heading"><h3>Submit a player pick</h3><button type="button" className="icon-button" onClick={()=>setShowPickForm(false)}><X size={16}/></button></div><div className="form-grid"><label className="field"><span>Player name</span><input required minLength={2} value={pick.playerName} onChange={e=>setPick(p=>({...p,playerName:e.target.value}))}/></label><label className="field"><span>Position</span><select value={pick.position} onChange={e=>setPick(p=>({...p,position:e.target.value}))}>{positions.map(p=><option key={p}>{p}</option>)}</select></label><label className="field"><span>Player role</span><input value={pick.role} onChange={e=>setPick(p=>({...p,role:e.target.value}))} placeholder="e.g. Inside Forward"/></label><label className="field"><span>Card version (optional)</span><input value={pick.cardVersion} onChange={e=>setPick(p=>({...p,cardVersion:e.target.value}))} placeholder="e.g. Base, special card"/></label></div><button className="primary-button compact" disabled={busy}>Send for review</button></form>}
       <div className="player-pick-grid">{positions.map(position=>{const leaders=playerLeaders.filter(p=>p.position===position).slice(0,5);return <section className="panel player-position-card" key={position}><div className="panel-heading"><div><span className="eyebrow">POSITION</span><h3>{position}</h3></div><span className="player-pick-count">{playerLeaders.filter(p=>p.position===position).reduce((n,p)=>n+p.count,0)} picks</span></div>{leaders.length?leaders.map((p,i)=><div className="player-leader-row" key={p.playerName}><b>#{i+1}</b><div><strong>{p.playerName}</strong><small>{p.role||"Role not specified"}{p.versions.size?" · "+[...p.versions].join(", "):""}</small></div><span>{p.count} picks</span></div>):<p className="muted">No approved picks yet.</p>}</section>})}</div>
       <div className="panel tactics-own-submissions"><h4>Your player submissions</h4>{myPicks.length?myPicks.map(p=><div key={p.id} className="submission-row"><span>{p.position} · {p.playerName}</span><b className={"submission-status "+p.status}>{p.status}</b></div>):<p className="muted">You have not submitted a player pick yet.</p>}</div>
     </>}
-    {isAdmin&&<section className="panel tactics-review-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER MODERATION</span><h3>Community submissions awaiting review</h3></div><ShieldCheck size={18}/></div>{[...pendingTactics.map(x=>({...x,kind:"tactic" as const})),...pendingPicks.map(x=>({...x,kind:"pick" as const}))].map(x=><div className="submission-row review-row" key={x.id}><span>{x.kind==="tactic"?"Tactic · "+x.formation+" · "+x.code:"Player · "+x.position+" · "+x.playerName}</span><div><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"approved")}><Check size={13}/> Approve</button><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"rejected")}>Reject</button></div></div>)}{!pendingTactics.length&&!pendingPicks.length&&<p className="muted">No pending community submissions.</p>}</section>}
+    {tab==="database"&&<>
+      <div className="tactics-section-head"><div><span className="eyebrow">EXTERNAL PLAYER DATA</span><h3>Official player database</h3><p>Provider-sourced player records, edition-specific and refreshed only when an authorised feed is connected.</p></div><span className="submission-status">{officialPlayers.length} records</span></div>
+      {providerMeta.length?providerMeta.map(m=><div className="panel" key={m.id}><div className="panel-heading"><div><h3>{String(m.source||"External provider").toUpperCase()} · {m.edition}</h3><p>Last successful sync: {m.lastSyncedAt?new Date(m.lastSyncedAt).toLocaleString():"Not recorded"}</p></div><span className="submission-status approved">{m.status||"unknown"}</span></div><p className="muted">{m.playerCount??0} players · {m.addedCount??0} added · {m.changedCount??0} changed · {m.deactivatedCount??0} deactivated</p></div>):<div className="panel"><div className="empty-state"><div className="empty-mark"><Database/></div><h3>Provider connection pending</h3><p>No external player records have been synchronised. FUT.GG remains the preferred source, but this database will stay empty until authorised access is configured.</p></div></div>}
+      <div className="player-pick-grid">{[...officialPlayers].sort((a,b)=>String(a.name).localeCompare(String(b.name))).slice(0,100).map(p=><article className="panel player-position-card" key={p.id}><div className="panel-heading"><div><span className="eyebrow">{p.position} · {p.edition}</span><h3>{p.name}</h3></div>{p.overall!==undefined&&<strong>{p.overall}</strong>}</div><p className="muted">{[p.club,p.league,p.nation,p.rarity].filter(Boolean).join(" · ")}</p><small>Source: {p.source} · Updated: {p.syncedAt?new Date(p.syncedAt).toLocaleDateString():"Unknown"}</small>{p.sourceUrl&&<p><a href={p.sourceUrl} target="_blank" rel="noreferrer">View source</a></p>}</article>)}</div>
+    </>}
+    {isAdmin&&<section className="panel tactics-review-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER MODERATION</span><h3>Community submissions awaiting review</h3></div><ShieldCheck size={18}/></div>{reviewItems.map(x=><div className="submission-row review-row" key={x.id}><span>{x.kind==="tactic"?"Tactic · "+x.formation+" · "+x.code:"Player · "+x.position+" · "+x.playerName}</span><div><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"approved")}><Check size={13}/> Approve</button><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"rejected")}>Reject</button></div></div>)}{!pendingTactics.length&&!pendingPicks.length&&<p className="muted">No pending community submissions.</p>}</section>}
   </div>;
 }
