@@ -54,9 +54,9 @@ export default function CompetitionsHub({ uid }: { uid: string }) {
     );
   }, [selectedId]);
 
-  const playerNames = useMemo(() => new Map(players.map(player => [
+  const playerNames = useMemo(() => new Map<string, string>(players.map(player => [
     player.id, String(player.gamerTag ?? player.displayName ?? "NairobiDrift player")
-  ])), [players]);
+  ] as [string, string])), [players]);
   const filtered = useMemo(() => competitions.filter(item => {
     const status = String(item.status ?? "draft");
     const participants: string[] = Array.isArray(item.participantIds) ? item.participantIds : [];
