@@ -1,0 +1,151 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import { readFile } from "node:fs/promises";
+
+const projectId = "nairobidrift-rules-test";
+let testEnv: RulesTestEnvironment;
+
+const matchData = (ownerUid: string, overrides: Record<string, unknown> = {}) => ({
+  ownerUid,
+  status: "draft",
+  ranked: true,
+  playedAt: "2026-12-17T12:00:00.000Z",
+  edition: "FC 27",
+  season: "2026",
+  homeScore: 2,
+  awayScore: 1,
+  ...overrides,
+});
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId,
+    firestore: {
+      host: "127.0.0.1",
+      port: 8080,
+      rules: await readFile("firestore.rules", "utf8"),
+    },
+  });
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+describe("NairobiDrift Firestore security rules", () => {
+  it("allows an owner to create a draft match", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertSucceeds(setDoc(doc(db, "users/player-a/matches/match-1"), matchData("player-a")));
+  });
+
+  it("rejects unauthenticated match reads and writes", async () => {
+    const db = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(db, "users/player-a/matches/match-1")));
+    await assertFails(setDoc(doc(db, "users/player-a/matches/match-1"), matchData("player-a")));
+  });
+
+  it("prevents one user from reading another user's matches", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/player-a/matches/match-1"), matchData("player-a"));
+    });
+    const db = testEnv.authenticatedContext("player-b").firestore();
+    await assertFails(getDoc(doc(db, "users/player-a/matches/match-1")));
+  });
+
+  it("rejects a match whose ownerUid does not match its path", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertFails(setDoc(doc(db, "users/player-a/matches/match-1"), matchData("player-b")));
+  });
+
+  it("rejects creating a match directly as verified", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertFails(setDoc(
+      doc(db, "users/player-a/matches/match-1"),
+      matchData("player-a", { status: "verified", verifiedBy: "player-a", verifiedAt: serverTimestamp() }),
+    ));
+  });
+
+  it("allows the owner to verify an existing draft using server time", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    const ref = doc(db, "users/player-a/matches/match-1");
+    await assertSucceeds(setDoc(ref, matchData("player-a")));
+    await assertSucceeds(updateDoc(ref, {
+      status: "verified",
+      verifiedBy: "player-a",
+      verifiedAt: serverTimestamp(),
+    }));
+  });
+
+  it("prevents edits and deletion after a match is verified", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    const ref = doc(db, "users/player-a/matches/match-1");
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/player-a/matches/match-1"),
+        matchData("player-a", { status: "verified", verifiedBy: "player-a" }));
+    });
+    await assertFails(updateDoc(ref, { homeScore: 5 }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it("allows a rating event only for an already verified ranked match", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/player-a/matches/ranked-match"),
+        matchData("player-a", { status: "verified" }));
+      await setDoc(doc(context.firestore(), "users/player-a/matches/casual-match"),
+        matchData("player-a", { status: "verified", ranked: false }));
+    });
+    await assertSucceeds(setDoc(doc(db, "users/player-a/ratingEvents/event-1"), {
+      ownerUid: "player-a",
+      matchId: "ranked-match",
+      ratingBefore: 1000,
+      ratingAfter: 1016,
+    }));
+    await assertFails(setDoc(doc(db, "users/player-a/ratingEvents/event-2"), {
+      ownerUid: "player-a",
+      matchId: "casual-match",
+      ratingBefore: 1000,
+      ratingAfter: 1000,
+    }));
+    await assertFails(setDoc(doc(db, "users/player-a/ratingEvents/event-3"), {
+      ownerUid: "player-a",
+      matchId: "missing-match",
+      ratingBefore: 1000,
+      ratingAfter: 1000,
+    }));
+  });
+
+  it("keeps rating events immutable", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/player-a/ratingEvents/event-1"), {
+        ownerUid: "player-a", matchId: "match-1",
+      });
+    });
+    const ref = doc(db, "users/player-a/ratingEvents/event-1");
+    await assertFails(updateDoc(ref, { ratingAfter: 1100 }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it("denies unknown collection paths by default", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertFails(setDoc(doc(db, "publicLeaderboard/player-a"), { rating: 1000 }));
+  });
+});
