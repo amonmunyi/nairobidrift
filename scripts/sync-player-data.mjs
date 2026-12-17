@@ -99,7 +99,9 @@ for (const player of providerResponse.players) {
     ...(player.sourceUrl ? { sourceUrl: String(player.sourceUrl) } : {}),
     ...(providerResponse.sourceUpdatedAt ? { sourceUpdatedAt: String(providerResponse.sourceUpdatedAt) } : {})
   };
-  const hashPayload = { ...record };\n  delete hashPayload.syncedAt;\n  const contentHash = createHash("sha256").update(JSON.stringify(hashPayload, Object.keys(hashPayload).sort())).digest("hex");
+  const hashPayload = { ...record };
+  delete hashPayload.syncedAt;
+  const contentHash = createHash("sha256").update(JSON.stringify(hashPayload, Object.keys(hashPayload).sort())).digest("hex");
   record.contentHash = contentHash;
   incoming.set(id, record);
 }
