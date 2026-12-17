@@ -1,8 +1,8 @@
-name: Deploy NairobiDrift
+name: Deploy NairobiDrift Firestore Rules
 
 on:
   push:
-    branches: [main, feat/complete-match-tracking-app]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: nairobidrift-production
+  group: nairobidrift-firestore-rules
   cancel-in-progress: false
 
 jobs:
@@ -33,9 +33,9 @@ jobs:
       - run: npm run test:domain
       - run: npm run test:rules:emulator
 
-  deploy:
+  deploy-rules:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    name: Deploy Firebase
+    name: Deploy Firestore security rules
     needs: validate
     runs-on: ubuntu-latest
     steps:
@@ -43,9 +43,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - name: Build production assets
-        run: npm run build
       - name: Authenticate to Google Cloud using keyless federation
         uses: google-github-actions/auth@v3
         with:
@@ -54,5 +51,5 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - name: Verify Google Cloud authentication
         run: gcloud auth print-access-token > /dev/null
-      - name: Deploy Firestore rules and Hosting
-        run: npx --yes firebase-tools@15.40.0 deploy --project nairobidrift-cdae2 --only firestore:rules,hosting --non-interactive
+      - name: Deploy Firestore security rules only
+        run: npx --yes firebase-tools@15.40.0 deploy --project nairobidrift-cdae2 --only firestore:rules --non-interactive
