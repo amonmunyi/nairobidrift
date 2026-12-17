@@ -50,6 +50,57 @@ afterAll(async () => {
 });
 
 describe("NairobiDrift Firestore security rules", () => {
+  it("allows the fixed platform owner to access platform administration", async () => {
+    const adminDb = testEnv.authenticatedContext("1uHR6ROvhpeAsYM2xGGR1R6ZAdr1").firestore();
+    await assertSucceeds(setDoc(doc(adminDb, "platform/config"), { initialized: true }));
+    await assertSucceeds(getDoc(doc(adminDb, "platform/config")));
+  });
+
+  it("does not allow an ordinary account to access platform administration", async () => {
+    const playerDb = testEnv.authenticatedContext("ordinary-player").firestore();
+    await assertFails(setDoc(doc(playerDb, "platform/config"), { admin: true }));
+    await assertFails(getDoc(doc(playerDb, "platform/config")));
+  });
+
+  it("allows a registered account to create only its linked player profile", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertSucceeds(setDoc(doc(db, "players/player-a"), {
+      gamerTag: "PlayerA",
+      profileType: "registered",
+      linkedAuthUid: "player-a",
+      createdByUid: "player-a",
+    }));
+    await assertFails(setDoc(doc(db, "players/player-b"), {
+      gamerTag: "Impersonator",
+      profileType: "registered",
+      linkedAuthUid: "player-b",
+      createdByUid: "player-a",
+    }));
+  });
+
+  it("allows a guest player profile without a login account", async () => {
+    const db = testEnv.authenticatedContext("player-a").firestore();
+    await assertSucceeds(setDoc(doc(db, "players/guest-1"), {
+      gamerTag: "GuestOpponent",
+      profileType: "guest",
+      linkedAuthUid: null,
+      createdByUid: "player-a",
+    }));
+  });
+
+  it("prevents a user from editing another player's profile", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "players/player-a"), {
+        gamerTag: "PlayerA",
+        profileType: "registered",
+        linkedAuthUid: "player-a",
+        createdByUid: "player-a",
+      });
+    });
+    const db = testEnv.authenticatedContext("player-b").firestore();
+    await assertFails(updateDoc(doc(db, "players/player-a"), { gamerTag: "Hijacked" }));
+  });
+
   it("allows an owner to create a draft match", async () => {
     const db = testEnv.authenticatedContext("player-a").firestore();
     await assertSucceeds(setDoc(doc(db, "users/player-a/matches/match-1"), matchData("player-a")));
