@@ -39,7 +39,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   useEffect(()=>{
     const unsubT=onSnapshot(query(collection(db,"communityTactics"),where("status","==","approved")),s=>setTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const unsubP=onSnapshot(query(collection(db,"communityPlayerPicks"),where("status","==","approved")),s=>setPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
-    const external=onSnapshot(query(collection(db,"externalPlayers"),where("edition","==","FC 27")),s=>setOfficialPlayers(s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.isActive!==false)),e=>setNotice(e.message));
+    const external=onSnapshot(query(collection(db,"externalPlayers"),where("edition","==","FC 27")),s=>setOfficialPlayers(s.docs.map(d=>({id:d.id,...d.data()} as Entry)).filter((p: Entry)=>p.isActive!==false)),e=>setNotice(e.message));
     const meta=onSnapshot(query(collection(db,"playerDataMeta"),where("edition","==","FC 27")),s=>setProviderMeta(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const ownT=onSnapshot(isAdmin?collection(db,"communityTactics"):query(collection(db,"communityTactics"),where("createdByUid","==",uid)),s=>setMyTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const ownP=onSnapshot(isAdmin?collection(db,"communityPlayerPicks"):query(collection(db,"communityPlayerPicks"),where("createdByUid","==",uid)),s=>setMyPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
