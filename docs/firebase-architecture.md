@@ -5,7 +5,7 @@
 - Cloud Firestore: owner-scoped match records, opponent profiles, settings, verification metadata and rating events.
 - Firebase Hosting: static React/Vite PWA.
 - Browser IndexedDB: offline drafts and original screenshot files.
-- Browser-side OCR: planned adapter; no paid server OCR or Cloud Functions.
+- Browser-side OCR: experimental Tesseract.js recognition; no paid server OCR or Cloud Functions.
 
 ## Hard free-plan boundary
 The project must remain on Firebase Spark. Do not link a Cloud Billing account, upgrade to Blaze, create Cloud Functions, or provision paid Google Cloud services.
