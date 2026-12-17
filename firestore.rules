@@ -19,6 +19,13 @@ service cloud.firestore {
         && request.resource.data.verifiedAt == request.time;
     }
 
+    function isVerifiedRankedMatch(userId, matchId) {
+      let matchPath = /databases/$(database)/documents/users/$(userId)/matches/$(matchId);
+      return exists(matchPath)
+        && get(matchPath).data.status == 'verified'
+        && get(matchPath).data.ranked == true;
+    }
+
     match /users/{userId} {
       allow read, create, update: if signedInAs(userId);
       allow delete: if false;
@@ -57,7 +64,9 @@ service cloud.firestore {
       match /ratingEvents/{eventId} {
         allow read: if signedInAs(userId);
         allow create: if signedInAs(userId)
-          && request.resource.data.ownerUid == userId;
+          && request.resource.data.ownerUid == userId
+          && request.resource.data.matchId is string
+          && isVerifiedRankedMatch(userId, request.resource.data.matchId);
         allow update, delete: if false;
       }
 
