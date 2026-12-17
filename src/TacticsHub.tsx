@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
 import { Check, Clipboard, Copy, Database, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
 import { db } from "./firebase";
+import PlayerDataCard from "./PlayerDataCard";
+import "./player-data-cards.css";
 
 type Entry = { id: string; [key: string]: any };
 type Props = { uid: string; isAdmin: boolean };
@@ -114,7 +116,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
     {tab==="database"&&<>
       <div className="tactics-section-head"><div><span className="eyebrow">EXTERNAL PLAYER DATA</span><h3>Official player database</h3><p>Provider-sourced player records, edition-specific and refreshed only when an authorised feed is connected.</p></div><span className="submission-status">{officialPlayers.length} records</span></div>
       {providerMeta.length?providerMeta.map(m=><div className="panel" key={m.id}><div className="panel-heading"><div><h3>{String(m.source||"External provider").toUpperCase()} · {m.edition}</h3><p>Last successful sync: {m.lastSyncedAt?new Date(m.lastSyncedAt).toLocaleString():"Not recorded"}</p></div><span className="submission-status approved">{m.status||"unknown"}</span></div><p className="muted">{m.playerCount??0} players · {m.addedCount??0} added · {m.changedCount??0} changed · {m.deactivatedCount??0} deactivated</p></div>):<div className="panel"><div className="empty-state"><div className="empty-mark"><Database/></div><h3>Provider connection pending</h3><p>No external player records have been synchronised. FUT.GG remains the preferred source, but this database will stay empty until authorised access is configured.</p></div></div>}
-      <div className="player-pick-grid">{[...officialPlayers].sort((a,b)=>String(a.name).localeCompare(String(b.name))).slice(0,100).map(p=><article className="panel player-position-card" key={p.id}><div className="panel-heading"><div><span className="eyebrow">{p.position} · {p.edition}</span><h3>{p.name}</h3></div>{p.overall!==undefined&&<strong>{p.overall}</strong>}</div><p className="muted">{[p.club,p.league,p.nation,p.rarity].filter(Boolean).join(" · ")}</p><small>Source: {p.source} · Updated: {p.syncedAt?new Date(p.syncedAt).toLocaleDateString():"Unknown"}</small>{p.sourceUrl&&<p><a href={p.sourceUrl} target="_blank" rel="noreferrer">View source</a></p>}</article>)}</div>
+      <div className="player-database-grid">{[...officialPlayers].sort((a,b)=>String(a.name).localeCompare(String(b.name))).slice(0,100).map(p=><PlayerDataCard key={p.id} player={p}/>)}</div>
     </>}
     {isAdmin&&<section className="panel tactics-review-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER MODERATION</span><h3>Community submissions awaiting review</h3></div><ShieldCheck size={18}/></div>{reviewItems.map(x=><div className="submission-row review-row" key={x.id}><span>{x.kind==="tactic"?"Tactic · "+x.formation+" · "+x.code:"Player · "+x.position+" · "+x.playerName}</span><div><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"approved")}><Check size={13}/> Approve</button><button className="secondary-button" onClick={()=>void moderate(x.kind,x,"rejected")}>Reject</button></div></div>)}{!pendingTactics.length&&!pendingPicks.length&&<p className="muted">No pending community submissions.</p>}</section>}
   </div>;
