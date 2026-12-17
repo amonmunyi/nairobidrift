@@ -2,7 +2,7 @@ name: Deploy NairobiDrift
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/complete-match-tracking-app]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
       - run: npm run test:rules:emulator
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     name: Deploy Firebase
     needs: validate
     runs-on: ubuntu-latest
