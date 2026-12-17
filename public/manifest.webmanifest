@@ -1,1 +1,18 @@
-{"name":"NairobiDrift","short_name":"Drift","description":"Private EAFC match tracking and performance analytics.","start_url":"/","scope":"/","display":"standalone","background_color":"#09090b","theme_color":"#09090b","icons":[{"src":"/nairobidrift.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "NairobiDrift",
+  "short_name": "Drift",
+  "description": "Private EAFC match tracking and performance analytics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
+  "icons": [
+    {
+      "src": "/nairobidrift.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
