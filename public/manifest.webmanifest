@@ -1,15 +1,15 @@
 {
   "name": "NairobiDrift",
-  "short_name": "Drift",
+  "short_name": "NairobiDrift",
   "description": "Private EAFC match tracking and performance analytics.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#080d16",
-  "theme_color": "#080d16",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
-      "src": "/nairobidrift.svg",
+      "src": "/nairobidrift-nd.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
