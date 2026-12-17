@@ -142,6 +142,45 @@ describe("NairobiDrift Firestore security rules", () => {
     await assertSucceeds(updateDoc(doc(adminDb, "reports/report-1"), { status: "resolved" }));
   });
 
+
+  it("allows players to submit tactic codes but keeps pending entries private", async () => {
+    const playerA = testEnv.authenticatedContext("player-a").firestore();
+    const playerB = testEnv.authenticatedContext("player-b").firestore();
+    await assertSucceeds(setDoc(doc(playerA, "communityTactics/tactic-a"), {
+      createdByUid: "player-a", formation: "4-3-1-2", code: "abc123XYZ789",
+      status: "pending",
+    }));
+    await assertSucceeds(getDoc(doc(playerA, "communityTactics/tactic-a")));
+    await assertFails(getDoc(doc(playerB, "communityTactics/tactic-a")));
+    await assertFails(setDoc(doc(playerA, "communityTactics/invalid"), {
+      createdByUid: "player-a", formation: "4-3-1-2", code: "x", status: "pending",
+    }));
+  });
+
+  it("allows only the platform owner to approve community tactics", async () => {
+    const adminDb = testEnv.authenticatedContext("1uHR6ROvhpeAsYM2xGGR1R6ZAdr1").firestore();
+    const playerDb = testEnv.authenticatedContext("player-a").firestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "communityTactics/tactic-a"), {
+        createdByUid: "player-b", formation: "4-3-1-2", code: "abc123XYZ789", status: "pending",
+      });
+    });
+    await assertFails(updateDoc(doc(playerDb, "communityTactics/tactic-a"), { status: "approved" }));
+    await assertSucceeds(updateDoc(doc(adminDb, "communityTactics/tactic-a"), { status: "approved" }));
+    await assertSucceeds(getDoc(doc(playerDb, "communityTactics/tactic-a")));
+  });
+
+  it("allows players to submit player picks but keeps pending picks private", async () => {
+    const playerA = testEnv.authenticatedContext("player-a").firestore();
+    const playerB = testEnv.authenticatedContext("player-b").firestore();
+    await assertSucceeds(setDoc(doc(playerA, "communityPlayerPicks/pick-a"), {
+      createdByUid: "player-a", playerName: "Example Player", position: "ST",
+      role: "Advanced Forward", status: "pending",
+    }));
+    await assertSucceeds(getDoc(doc(playerA, "communityPlayerPicks/pick-a")));
+    await assertFails(getDoc(doc(playerB, "communityPlayerPicks/pick-a")));
+  });
+
   it("allows an owner to create a draft match", async () => {
     const db = testEnv.authenticatedContext("player-a").firestore();
     await assertSucceeds(setDoc(doc(db, "users/player-a/matches/match-1"), matchData("player-a")));
