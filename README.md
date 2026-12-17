@@ -3,7 +3,7 @@
 A private-first EAFC match tracker, Elo rating system and opponent analytics PWA.
 
 ## Product principle
-**One screenshot. One review. One save.** Add a final match screenshot, review the values, correct anything OCR misread, then save and verify. Only owner-verified ranked matches affect Elo.
+**One screenshot. One review. One save.** Add a final match screenshot, review the values, correct anything OCR misread, then confirm once to save and verify. Only owner-verified ranked matches affect Elo.
 
 ## Included
 - Firebase Authentication with Google and email/password.
