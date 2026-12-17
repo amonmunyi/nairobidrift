@@ -79,7 +79,7 @@ service cloud.firestore {
 
     // Community tactic submissions remain private to their author until
     // approved by the platform owner. Approved entries are public to signed-in players.
-    match /communityTactics/{tacticId} {
+    // Provider-sourced player records are public to signed-in users and can only\n    // be written by the fixed platform owner or trusted server Admin SDK sync.\n    match /externalPlayers/{playerId} {\n      allow read: if request.auth != null;\n      allow create, update, delete: if isPlatformAdmin();\n    }\n\n    match /playerDataMeta/{metaId} {\n      allow read: if request.auth != null;\n      allow create, update, delete: if isPlatformAdmin();\n    }\n\n    match /communityTactics/{tacticId} {
       allow create: if request.auth != null
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.status == 'pending'
