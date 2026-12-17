@@ -3,12 +3,13 @@
 ## Milestone 1: Firebase foundation
 - [x] Replace PostgreSQL backend direction with Firebase Spark architecture.
 - [x] Add Firebase Authentication client setup.
-- [x] Add Firestore security rules for owner-scoped private data.
+- [x] Add owner-scoped Firestore security rules with a protected verification transition.
 - [x] Add Firebase Hosting configuration.
 - [x] Define Spark-only architecture and screenshot storage limitation.
-- [ ] Create Firebase project and provide web app config.
-- [ ] Enable Authentication providers and create Firestore database.
-- [ ] Deploy rules and Hosting.
+- [x] Document match lifecycle and immutable verified records.
+- [ ] Validate rules in the Firebase Emulator or Rules Playground.
+- [ ] Deploy the Firestore rules and Hosting site.
+- [ ] Test Google and email/password authentication against the live project.
 
 ## Milestone 2: Match recording
 - [ ] Owner profile and opponent/guest profile management.
