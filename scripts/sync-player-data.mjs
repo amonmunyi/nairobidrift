@@ -108,8 +108,15 @@ for (const player of providerResponse.players) {
 
 const token = await accessToken();
 const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
-const existingResponse = await request(base + "/externalPlayers?pageSize=1000", { headers: { authorization: "Bearer " + token } });
-const existing = new Map((existingResponse.documents || []).map(doc => [doc.name.split("/").pop(), decodeFields(doc.fields)]));
+const existingDocuments = [];
+let pageToken = "";
+do {
+  const pageUrl = base + "/externalPlayers?pageSize=1000" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+  const page = await request(pageUrl, { headers: { authorization: "Bearer " + token } });
+  existingDocuments.push(...(page.documents || []));
+  pageToken = page.nextPageToken || "";
+} while (pageToken);
+const existing = new Map(existingDocuments.map(doc => [doc.name.split("/").pop(), decodeFields(doc.fields)]));
 const writes = [];
 let added = 0, changed = 0, unchanged = 0, removed = 0;
 for (const [id, record] of incoming) {
