@@ -47,6 +47,7 @@ service cloud.firestore {
           ||
           (
             request.resource.data.profileType == 'guest'
+            && playerId != request.auth.uid
             && request.resource.data.linkedAuthUid == null
           )
         );
