@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { Check, Clipboard, Copy, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
+import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { Check, Clipboard, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
 import { db } from "./firebase";
 
 type Entry = { id: string; [key: string]: any };
@@ -38,8 +38,8 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   useEffect(()=>{
     const unsubT=onSnapshot(query(collection(db,"communityTactics"),where("status","==","approved")),s=>setTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     const unsubP=onSnapshot(query(collection(db,"communityPlayerPicks"),where("status","==","approved")),s=>setPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
-    const ownT=onSnapshot(query(collection(db,"communityTactics"),where("createdByUid","==",uid)),s=>setMyTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
-    const ownP=onSnapshot(query(collection(db,"communityPlayerPicks"),where("createdByUid","==",uid)),s=>setMyPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
+    const ownT=onSnapshot(isAdmin?collection(db,"communityTactics"):query(collection(db,"communityTactics"),where("createdByUid","==",uid)),s=>setMyTactics(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
+    const ownP=onSnapshot(isAdmin?collection(db,"communityPlayerPicks"):query(collection(db,"communityPlayerPicks"),where("createdByUid","==",uid)),s=>setMyPicks(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setNotice(e.message));
     return ()=>{unsubT();unsubP();ownT();ownP();};
   },[uid]);
   const rankedFormations=useMemo(()=>[...formations].sort((a,b)=>(sort==="community"?b[1]-a[1]:b[2]-a[2])),[sort]);
@@ -56,7 +56,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
   }
   async function submitPick(e:FormEvent){
     e.preventDefault();setBusy(true);
-    try{await addDoc(collection(db,"communityPlayerPicks"),{...pick,createdByUid:uid,status:"pending",createdAt:serverTimestamp()});setShowPickForm(false);setPick({playerName:"",position:"ST",role:"",cardVersion:""});setNotice("Player pick submitted for review. It will count after approval.");}
+    try{const pickId=[uid,pick.position,pick.playerName,pick.cardVersion].join("_").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,150);await setDoc(doc(db,"communityPlayerPicks",pickId),{...pick,createdByUid:uid,status:"pending",createdAt:serverTimestamp()});setShowPickForm(false);setPick({playerName:"",position:"ST",role:"",cardVersion:""});setNotice("Player pick submitted for review. It will count after approval.");}
     catch(e){setNotice(e instanceof Error?e.message:"Could not submit player pick.");}finally{setBusy(false);}
   }
   async function moderate(kind:"tactic"|"pick",entry:Entry,status:"approved"|"rejected"){
