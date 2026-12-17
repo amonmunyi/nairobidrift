@@ -18,3 +18,7 @@ const app = getApps()[0] ?? initializeApp(config);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// The Firebase web configuration is provided by the project defaults below.
+// Keep this export for the setup-screen guard used by the application shell.
+export const missingFirebaseConfig: string[] = [];
