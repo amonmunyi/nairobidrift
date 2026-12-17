@@ -40,9 +40,11 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+      - name: Authenticate to Google Cloud using keyless federation
+        uses: google-github-actions/auth@v3
         with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          project_id: nairobidrift-cdae2
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - name: Deploy Firestore rules and Hosting
         run: npx firebase deploy --project nairobidrift-cdae2 --only firestore:rules,hosting
