@@ -41,4 +41,12 @@
 7. Guest opponent profiles are unique within an owner's namespace.
 8. Historical matches remain attached to their original game edition and season.
 9. Never upgrade Firebase to Blaze or link billing without explicit user approval.
-\n## Milestone 5: External player intelligence\n- [x] Define provider-neutral player data contract and edition-aware identity.\n- [x] Add source IDs, attribution, content hashes and sync timestamps.\n- [x] Add fail-closed scheduled sync runner with change detection and stale-record deactivation.\n- [x] Separate provider player records from NairobiDrift community picks in the Tactics Hub.\n- [ ] Obtain authorised FUT.GG API/feed or partnership access.\n- [ ] Configure Render secret environment variables and a scheduled Cron Job after access is approved.\n- [ ] Validate provider mapping against a licensed sample and run an initial sync.\n
+
+## Milestone 5: External player intelligence
+- [x] Define provider-neutral player data contract and edition-aware identity.
+- [x] Add source IDs, attribution, content hashes and sync timestamps.
+- [x] Add fail-closed scheduled sync runner with change detection and stale-record deactivation.
+- [x] Separate provider player records from NairobiDrift community picks in the Tactics Hub.
+- [ ] Obtain authorised FUT.GG API/feed or partnership access.
+- [ ] Configure Render secret environment variables and a scheduled Cron Job after access is approved.
+- [ ] Validate provider mapping against a licensed sample and run an initial sync.
