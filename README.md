@@ -19,18 +19,22 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - Offline match drafts stored in IndexedDB and synced when the app is online.
 - Installable PWA shell and cached application entry point.
 
-## Stack and free-plan boundary
-- React + TypeScript + Vite.
-- Firebase Authentication, Cloud Firestore and Firebase Hosting.
+## Stack and deployment
+- React + TypeScript + Vite, deployed as a Render static site from the GitHub `main` branch.
+- Render handles frontend builds, production deployments and automatic pull-request previews.
+- Firebase Authentication and Cloud Firestore remain the backend.
 - Firebase Spark only. No billing account, Cloud Functions, paid OCR, Firebase Storage or external backend.
 - Browser IndexedDB stores local drafts and screenshot files. Firestore stores extracted stats and screenshot metadata only.
+- GitHub Actions validates the app and deploys Firestore security rules. Frontend hosting is handled by Render, not Firebase Hosting.
 
 ## Setup
 1. Keep the Firebase project on Spark.
 2. Enable Google and Email/Password in Firebase Authentication.
-3. Create Cloud Firestore and deploy `firestore.rules`.
-4. Configure the Firebase web app values in `.env` using `.env.example`.
-5. Run `npm install`, `npm run dev`, and `npm run build`.
+3. Add the Render production domain to Firebase Authentication's authorized domains.
+4. Create Cloud Firestore and deploy `firestore.rules`.
+5. Configure the Firebase web app values in `.env` using `.env.example`.
+6. Connect the repository to Render with build command `npm ci && npm run build` and publish directory `dist`.
+7. Run `npm install`, `npm run dev`, and `npm run build` locally.
 
 ## Checks
 - `npm run build` runs TypeScript and the production Vite build.
