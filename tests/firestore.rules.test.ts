@@ -275,6 +275,31 @@ describe("NairobiDrift Firestore security rules", () => {
     await assertFails(deleteDoc(ref));
   });
 
+
+  it("allows signed-in players to read provider records but blocks client writes", async () => {
+    const playerDb = testEnv.authenticatedContext("player-a").firestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "externalPlayers/futgg_FC_27_1"), {
+        source: "futgg", sourceId: "1", edition: "FC 27", name: "Example Player",
+      });
+    });
+    await assertSucceeds(getDoc(doc(playerDb, "externalPlayers/futgg_FC_27_1")));
+    await assertFails(setDoc(doc(playerDb, "externalPlayers/futgg_FC_27_2"), {
+      source: "futgg", sourceId: "2", edition: "FC 27", name: "Forged Player",
+    }));
+  });
+
+  it("restricts provider data writes to the fixed platform owner", async () => {
+    const adminDb = testEnv.authenticatedContext("1uHR6ROvhpeAsYM2xGGR1R6ZAdr1").firestore();
+    const playerDb = testEnv.authenticatedContext("player-a").firestore();
+    await assertSucceeds(setDoc(doc(adminDb, "playerDataMeta/futgg_FC_27"), {
+      source: "futgg", edition: "FC 27", status: "synced",
+    }));
+    await assertFails(setDoc(doc(playerDb, "playerDataMeta/futgg_FC_28"), {
+      source: "futgg", edition: "FC 28", status: "synced",
+    }));
+  });
+
   it("denies unknown collection paths by default", async () => {
     const db = testEnv.authenticatedContext("player-a").firestore();
     await assertFails(setDoc(doc(db, "publicLeaderboard/player-a"), { rating: 1000 }));
