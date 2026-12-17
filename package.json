@@ -10,13 +10,15 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty false",
     "test:rules": "vitest run tests/firestore.rules.test.ts",
-    "test:rules:emulator": "firebase emulators:exec --project nairobidrift-rules-test --only firestore \"npm run test:rules\""
+    "test:rules:emulator": "firebase emulators:exec --project nairobidrift-rules-test --only firestore \"npm run test:rules\"",
+    "test:domain": "vitest run tests/domain.test.ts"
   },
   "dependencies": {
     "firebase": "^12.4.0",
     "lucide-react": "^0.468.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
     "@types/react": "^19.1.12",
