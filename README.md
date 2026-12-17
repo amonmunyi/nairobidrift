@@ -27,6 +27,14 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - Browser IndexedDB stores local drafts and screenshot files. Firestore stores extracted stats and screenshot metadata only.
 - GitHub Actions validates the app and deploys Firestore security rules. Frontend hosting is handled by Render, not Firebase Hosting.
 
+## Accounts and player identities
+- Firebase Authentication accounts and player profiles are separate records.
+- A registered account is linked to its own `players/{uid}` profile during sign-in.
+- The platform owner account is fixed by its Firebase Authentication UID in both the application identity helper and Firestore security rules. Admin status is never read from a client-editable user document field.
+- The owner's initial gamer tag is `NairobiDrift`.
+- Guest player profiles can exist without a Firebase login and are controlled by the account that created them.
+- Existing private match history remains under `users/{uid}/matches` in this identity-foundation release. Moving match history to profile-based shared records is a separate migration and must preserve existing records.
+
 ## Setup
 1. Keep the Firebase project on Spark.
 2. Enable Google and Email/Password in Firebase Authentication.

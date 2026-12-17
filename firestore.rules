@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isPlatformAdmin() {
+      return request.auth != null
+        && request.auth.uid == '1uHR6ROvhpeAsYM2xGGR1R6ZAdr1';
+    }
+
     function signedInAs(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
@@ -24,6 +29,47 @@ service cloud.firestore {
       return exists(matchPath)
         && get(matchPath).data.status == 'verified'
         && get(matchPath).data.ranked == true;
+    }
+
+    // Global player profiles are separate from login accounts. Registered
+    // profiles are linked only to their matching Firebase UID. Guest profiles
+    // can be created without an account and remain controlled by their creator.
+    match /players/{playerId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.createdByUid == request.auth.uid
+        && (
+          (
+            request.resource.data.profileType == 'registered'
+            && playerId == request.auth.uid
+            && request.resource.data.linkedAuthUid == request.auth.uid
+          )
+          ||
+          (
+            request.resource.data.profileType == 'guest'
+            && playerId != request.auth.uid
+            && request.resource.data.linkedAuthUid == null
+          )
+        );
+      allow update: if isPlatformAdmin()
+        || (
+          request.auth != null
+          && resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdByUid == resource.data.createdByUid
+          && request.resource.data.linkedAuthUid == resource.data.linkedAuthUid
+          && request.resource.data.profileType == resource.data.profileType
+          && (
+            resource.data.linkedAuthUid == request.auth.uid
+            || resource.data.profileType == 'guest'
+          )
+        );
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Platform-wide administration is bound to the owner UID in security rules,
+    // never to a role field that a client can edit.
+    match /platform/{document=**} {
+      allow read, write: if isPlatformAdmin();
     }
 
     match /users/{userId} {
