@@ -77,3 +77,5 @@ input,select,textarea{background:#152033;border-color:#2b3a52}
 .popular-role-card:hover{border-color:#87451e;background:#211811}.role-position{font:700 10px 'Space Grotesk';color:#fb923c}.popular-role-card>strong{font:700 18px 'Space Grotesk';grid-row:span 2;align-self:center}.role-name{font-size:10px;font-weight:600}.popular-role-card small{font-size:8px;color:#92929b}
 @media(max-width:900px){.popular-role-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.pro-formation-grid{grid-template-columns:1fr}.popular-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pro-formation-card{padding:14px}}
+
+.tactics-player-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
