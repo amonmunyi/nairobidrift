@@ -1,51 +1,47 @@
 # NairobiDrift
 
-NairobiDrift is a private-first EAFC match tracker and performance analytics PWA.
+A private-first EAFC match tracker, Elo rating system and opponent analytics PWA.
 
 ## Product principle
-**One screenshot. One review. One save.**
+**One screenshot. One review. One save.** Add a final match screenshot, review the values, correct anything OCR misread, then save and verify. Only owner-verified ranked matches affect Elo.
 
-Upload one final post-match statistics screenshot. The app extracts available values, identifies the user's side, highlights uncertain readings, and presents one review step. The owner confirms the record. Verified data powers match history, opponent comparisons, analytics and ranked Elo updates.
+## Included
+- Firebase Authentication with Google and email/password.
+- Owner-scoped Firestore match and opponent records.
+- Match capture with home/away score, side selection, ranked/casual flag, season and edition.
+- Optional final screenshot attachment, retained in this browser's IndexedDB rather than Firebase Storage.
+- Experimental on-device Tesseract OCR. OCR output is only a suggestion; review and correct every value.
+- Manual capture of goals, shots, possession, passing, defence, set pieces, cards, offsides and xG when available.
+- Owner verification and immutable verified matches.
+- Elo starting at 1,000, K-factor 32, and separate rating tracks per EAFC edition.
+- Opponent head-to-head records and private, owner-scoped opponent strength estimates.
+- Dashboard, match history, analytics, rankings, opponents and tactical notebook.
+- Offline match drafts stored in IndexedDB and synced when the app is online.
+- Installable PWA shell and cached application entry point.
 
-## Locked decisions
-- Primary player: NairobiDrift.
-- Elo starting rating: 1,000.
-- Opponent strength estimates: Elo-based and scoped to the owner's recorded matches.
-- Match verification: owner review and confirmation.
-- Offline support: cached viewing and offline match drafts.
-- No PostgreSQL, no Firebase Storage, no Cloud Functions and no paid services.
-- Firebase Spark only; do not link a billing account or upgrade to Blaze.
-- Cloud Firestore stores match records and extracted statistics.
-- Firebase Authentication handles sign-in.
-- Firebase Hosting serves the static PWA.
-- Original screenshots stay in browser IndexedDB on the device because Firebase Cloud Storage requires Blaze.
-- Missing statistics remain missing, never silently zero.
-- Only owner-verified ranked matches affect Elo.
-- Casual/unranked matches never change Elo.
-
-## Stack
-- Frontend: React + TypeScript + Vite.
-- Authentication: Firebase Authentication (Google and email/password).
-- Database: Cloud Firestore.
-- Hosting: Firebase Hosting (Spark free quota).
-- Offline drafts and screenshots: browser IndexedDB.
-- OCR: client-side adapter planned; no paid OCR service or Cloud Functions.
+## Stack and free-plan boundary
+- React + TypeScript + Vite.
+- Firebase Authentication, Cloud Firestore and Firebase Hosting.
+- Firebase Spark only. No billing account, Cloud Functions, paid OCR, Firebase Storage or external backend.
+- Browser IndexedDB stores local drafts and screenshot files. Firestore stores extracted stats and screenshot metadata only.
 
 ## Setup
-1. Create a Firebase project and keep it on the Spark plan.
-2. Register a Web App in Firebase Project Settings.
-3. Enable Google and Email/Password under Authentication sign-in methods.
-4. Create a Cloud Firestore database.
-5. Copy .env.example to .env and fill the Firebase web app values.
-6. Deploy the Firestore rules and Hosting site with the Firebase CLI.
+1. Keep the Firebase project on Spark.
+2. Enable Google and Email/Password in Firebase Authentication.
+3. Create Cloud Firestore and deploy `firestore.rules`.
+4. Configure the Firebase web app values in `.env` using `.env.example`.
+5. Run `npm install`, `npm run dev`, and `npm run build`.
 
-Local development: npm install, then npm run dev.
-Build: npm run build.
-Deploy rules and Hosting: firebase deploy --only firestore:rules,hosting.
+## Checks
+- `npm run build` runs TypeScript and the production Vite build.
+- `npm run test:domain` tests result and Elo calculations.
+- `npm run test:rules:emulator` runs Firestore security-rule emulator tests.
 
-## Free-plan limits
-Firestore Spark includes 1 GiB stored data, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day and 10 GiB/month outbound transfer. Firebase Hosting includes 10 GB storage and 360 MB/day data transfer. Exceeding Spark quotas can make the affected product unavailable until the quota resets.
-
-Cloud Storage for Firebase requires Blaze, so screenshots are kept locally in IndexedDB in the no-billing version. Do not enable Cloud Functions or any other billing-gated service.
-
-See docs/firebase-architecture.md for the data model and offline-sync rules.
+## Important behavior
+- Missing stats stay missing; they are never treated as zero.
+- OCR runs in the browser and can misread values. It does not verify matches.
+- Verified matches are read-only under the Firestore rules.
+- Elo events are edition-specific and only created for verified ranked matches.
+- Opponent ratings are estimates based only on this owner's match history, not global ratings.
+- Offline drafts sync using their client-generated match ID to avoid duplicate documents.
+- The screenshot binary never leaves the device in this Spark-only build.
