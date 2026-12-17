@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { Activity, BarChart3, ChevronRight, Cloud, Database, Gamepad2, LockKeyhole, LogOut, ShieldCheck, Swords, Trophy, Upload } from "lucide-react";
 import { auth, googleProvider, missingFirebaseConfig } from "./firebase";
@@ -17,7 +18,7 @@ export default function App() {
     return onAuthStateChanged(auth, (next) => { setUser(next); setReady(true); });
   }, []);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!auth) return;
     setMessage("");
