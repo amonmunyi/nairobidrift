@@ -10,7 +10,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty false",
     "test:rules": "vitest run tests/firestore.rules.test.ts",
-    "test:rules:emulator": "firebase emulators:exec --only firestore \"npm run test:rules\""
+    "test:rules:emulator": "firebase emulators:exec --project nairobidrift-rules-test --only firestore \"npm run test:rules\""
   },
   "dependencies": {
     "firebase": "^12.4.0",
