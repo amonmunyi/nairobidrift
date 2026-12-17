@@ -4,11 +4,12 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, up
 import { Check, Clipboard, Copy, Database, Filter, Plus, Search, ShieldCheck, Sparkles, Swords, Users, X } from "lucide-react";
 import { db } from "./firebase";
 import PlayerDataCard from "./PlayerDataCard";
+import TacticsIntelligence from "./TacticsIntelligence";
 import "./player-data-cards.css";
 
 type Entry = { id: string; [key: string]: any };
 type Props = { uid: string; isAdmin: boolean };
-type Tab = "formations" | "codes" | "players" | "database";
+type Tab = "formations" | "lab" | "codes" | "players" | "database";
 const formations = [
   ["4-3-1-2",27,33],["4-2-1-3",23,16],["4-3-3 Holding",12,6],["4-1-2-1-2 Narrow",9,11],
   ["4-4-1-1",7,8],["4-3-3 Attack",6,2],["4-2-3-1 Wide",3,3],["4-4-2",3,10],
@@ -86,6 +87,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
     </section>
     <div className="tactics-tabs" role="tablist">
       <button className={tab==="formations"?"active":""} onClick={()=>setTab("formations")}><Filter size={14}/> Tactics</button>
+      <button className={tab==="lab"?"active":""} onClick={()=>setTab("lab")}><Sparkles size={14}/> Tactics Lab</button>
       <button className={tab==="codes"?"active":""} onClick={()=>setTab("codes")}><Clipboard size={14}/> Tactics Codes</button>
       <button className={tab==="players"?"active":""} onClick={()=>setTab("players")}><Users size={14}/> Most Used Players</button>
       <button className={tab==="database"?"active":""} onClick={()=>setTab("database")}><Database size={14}/> Player database</button>
@@ -100,6 +102,7 @@ export default function TacticsHub({uid,isAdmin}:Props) {
       <div className="tactics-section-head role-section-head"><div><span className="eyebrow">PLAYER ROLE META</span><h3>Most popular roles</h3><p>The most-used role and focus at each position across the supplied EA FC 27 squad snapshot.</p></div></div>
       <div className="popular-role-grid">{popularRoles.map(([position,role,usage,focus])=><button className="popular-role-card" key={position} onClick={()=>{setSelectedPosition(position);setTab("players");}}><span className="role-position">{position}</span><strong>{usage}%</strong><span className="role-name">{role}</span><small>{focus} focus</small></button>)}</div>
     </>}
+    {tab==="lab"&&<TacticsIntelligence />}
     {tab==="codes"&&<>
       <div className="tactics-section-head"><div><span className="eyebrow">COMMUNITY PLAYBOOK</span><h3>Custom tactics codes</h3><p>Share a code that works for you. Approved community submissions appear in this library.</p></div><button className="primary-button compact" onClick={()=>setShowTacticForm(v=>!v)}><Plus size={14}/> Submit a tactic</button></div>
       <div className="tactics-toolbar"><label className="search-box"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search formation, code or style"/></label><select value={formationFilter} onChange={e=>setFormationFilter(e.target.value)}><option>All formations</option>{formations.map(f=><option key={f[0]}>{f[0]}</option>)}</select></div>
