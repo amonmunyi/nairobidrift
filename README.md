@@ -39,9 +39,9 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 
 - The external player provider contract is defined in `src/playerData.ts`; FUT.GG is the preferred provider, subject to authorised API/feed access.
 - The scheduled sync runner is `scripts/sync-player-data.mjs`. It is fail-closed and does nothing unless `PLAYER_DATA_SYNC_ENABLED=true`.
-- The runner expects a provider endpoint that returns `{ edition, sourceUpdatedAt?, players: [{ sourceId, name, position, overall?, club?, nation?, league?, rarity?, imageUrl?, sourceUrl? }] }`. This is an integration contract, not a claim that FUT.GG exposes this endpoint.
+- The runner expects a provider endpoint that returns `{ edition, sourceUpdatedAt?, players: [{ sourceId, name, position, overall?, club?, nation?, league?, rarity?, cardImageUrl?, portraitUrl?, imageUrl?, clubBadgeUrl?, nationFlagUrl?, leagueBadgeUrl?, sourceUrl? }] }`. This is an integration contract, not a claim that FUT.GG exposes this endpoint.
 - Server configuration requires `PLAYER_DATA_PROVIDER_URL`, `PLAYER_DATA_PROVIDER_TOKEN`, `PLAYER_DATA_EDITION`, `PLAYER_DATA_SOURCE=futgg`, `FIREBASE_PROJECT_ID`, and `FIREBASE_SERVICE_ACCOUNT_JSON`. Keep credentials in Render secret environment variables, never in the frontend or Git.
-- Each provider record is keyed by provider + edition + source ID, with a content hash, source attribution, sync timestamp and active flag. Sync logs added, changed, unchanged and deactivated records; removed records are deactivated rather than deleted.
+- Each provider record is keyed by provider + edition + source ID, with a content hash, source attribution, sync timestamp, active flag and optional card artwork, portrait, club badge, nation flag and league badge URLs. Image URL aliases from the provider adapter are normalised into these fields; only HTTP(S) asset URLs are accepted. Sync logs added, changed, unchanged and deactivated records; removed records are deactivated rather than deleted.
 - `externalPlayers` is the provider database. `communityPlayerPicks` remains a separate, clearly labelled community signal and is never presented as FUT.GG usage data.
 - Do not enable a scheduled Render Cron Job until FUT.GG authorises access and the server credentials are configured.
 

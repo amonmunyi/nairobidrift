@@ -13,7 +13,15 @@ export type ExternalPlayer = {
   nation?: string;
   league?: string;
   rarity?: string;
+  /** Primary player-card artwork URL (preferred for card displays). */
+  cardImageUrl?: string;
+  /** Player portrait/headshot URL. */
+  portraitUrl?: string;
+  /** Backwards-compatible primary image URL. */
   imageUrl?: string;
+  clubBadgeUrl?: string;
+  nationFlagUrl?: string;
+  leagueBadgeUrl?: string;
   sourceUrl?: string;
   sourceUpdatedAt?: string;
   syncedAt: string;

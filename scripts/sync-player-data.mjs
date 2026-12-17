@@ -19,6 +19,17 @@ const serviceAccount = JSON.parse(serviceAccountRaw);
 const now = new Date().toISOString();
 const source = process.env.PLAYER_DATA_SOURCE || "futgg";
 
+function assetUrl(...values) {
+  const candidate = values.find(value => typeof value === "string" && value.trim());
+  if (!candidate) return undefined;
+  try {
+    const url = new URL(candidate.trim());
+    return ["https:", "http:"].includes(url.protocol) ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function firestoreValue(value) {
   if (value === null) return { nullValue: null };
   if (typeof value === "string") return { stringValue: value };
@@ -95,7 +106,12 @@ for (const player of providerResponse.players) {
     ...(player.nation ? { nation: String(player.nation) } : {}),
     ...(player.league ? { league: String(player.league) } : {}),
     ...(player.rarity ? { rarity: String(player.rarity) } : {}),
-    ...(player.imageUrl ? { imageUrl: String(player.imageUrl) } : {}),
+    ...(assetUrl(player.cardImageUrl, player.card_image_url, player.playerCardImage, player.player_card_image, player.imageUrl, player.image_url, player.image) ? { cardImageUrl: assetUrl(player.cardImageUrl, player.card_image_url, player.playerCardImage, player.player_card_image, player.imageUrl, player.image_url, player.image) } : {}),
+    ...(assetUrl(player.portraitUrl, player.portrait_url, player.faceUrl, player.face_url, player.headshotUrl, player.headshot_url) ? { portraitUrl: assetUrl(player.portraitUrl, player.portrait_url, player.faceUrl, player.face_url, player.headshotUrl, player.headshot_url) } : {}),
+    ...(assetUrl(player.imageUrl, player.image_url, player.image) ? { imageUrl: assetUrl(player.imageUrl, player.image_url, player.image) } : {}),
+    ...(assetUrl(player.clubBadgeUrl, player.club_badge_url, player.clubImageUrl, player.club_image_url) ? { clubBadgeUrl: assetUrl(player.clubBadgeUrl, player.club_badge_url, player.clubImageUrl, player.club_image_url) } : {}),
+    ...(assetUrl(player.nationFlagUrl, player.nation_flag_url, player.nationImageUrl, player.nation_image_url, player.flagUrl) ? { nationFlagUrl: assetUrl(player.nationFlagUrl, player.nation_flag_url, player.nationImageUrl, player.nation_image_url, player.flagUrl) } : {}),
+    ...(assetUrl(player.leagueBadgeUrl, player.league_badge_url, player.leagueImageUrl, player.league_image_url) ? { leagueBadgeUrl: assetUrl(player.leagueBadgeUrl, player.league_badge_url, player.leagueImageUrl, player.league_image_url) } : {}),
     ...(player.sourceUrl ? { sourceUrl: String(player.sourceUrl) } : {}),
     ...(providerResponse.sourceUpdatedAt ? { sourceUpdatedAt: String(providerResponse.sourceUpdatedAt) } : {})
   };
