@@ -123,7 +123,7 @@ export default function AdminPage({ uid }: Props) {
     const home = window.prompt("Home score");
     if (home === null) return;
     const away = window.prompt("Away score");
-    if (away === null || !/^\\d+$/.test(home) || !/^\\d+$/.test(away)) {
+    if (away === null || !/^\d+$/.test(home) || !/^\d+$/.test(away)) {
       setNotice("Enter whole-number scores."); return;
     }
     await updateDoc(doc(db, "competitions", selectedCompetition, "fixtures", fixture.id), {
