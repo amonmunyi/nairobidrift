@@ -89,6 +89,14 @@ describe("NairobiDrift Firestore security rules", () => {
   });
 
   it("prevents a guest profile from claiming another account's reserved player ID", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "players/player-b"), {
+        gamerTag: "PlayerB",
+        profileType: "registered",
+        linkedAuthUid: "player-b",
+        createdByUid: "player-b",
+      });
+    });
     const db = testEnv.authenticatedContext("player-a").firestore();
     await assertFails(setDoc(doc(db, "players/player-b"), {
       gamerTag: "Impersonator",
@@ -109,6 +117,29 @@ describe("NairobiDrift Firestore security rules", () => {
     });
     const db = testEnv.authenticatedContext("player-b").firestore();
     await assertFails(updateDoc(doc(db, "players/player-a"), { gamerTag: "Hijacked" }));
+  });
+
+
+  it("allows only the platform owner to manage global players and competitions", async () => {
+    const adminDb = testEnv.authenticatedContext("1uHR6ROvhpeAsYM2xGGR1R6ZAdr1").firestore();
+    const playerDb = testEnv.authenticatedContext("ordinary-player").firestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "players/player-a"), {
+        gamerTag: "PlayerA", profileType: "registered",
+        linkedAuthUid: "player-a", createdByUid: "player-a",
+      });
+    });
+    await assertSucceeds(updateDoc(doc(adminDb, "players/player-a"), { accountStatus: "restricted" }));
+    await assertFails(updateDoc(doc(playerDb, "players/player-a"), { accountStatus: "active" }));
+    await assertSucceeds(setDoc(doc(adminDb, "competitions/cup-1"), { title: "Test Cup", status: "draft" }));
+    await assertSucceeds(getDoc(doc(playerDb, "competitions/cup-1")));
+    await assertFails(setDoc(doc(playerDb, "competitions/cup-2"), { title: "Fake Cup", status: "open" }));
+    await assertSucceeds(setDoc(doc(playerDb, "reports/report-1"), {
+      createdByUid: "ordinary-player", subjectType: "player", subjectId: "player-a", status: "open",
+    }));
+    await assertFails(getDoc(doc(playerDb, "reports/report-1")));
+    await assertSucceeds(getDoc(doc(adminDb, "reports/report-1")));
+    await assertSucceeds(updateDoc(doc(adminDb, "reports/report-1"), { status: "resolved" }));
   });
 
   it("allows an owner to create a draft match", async () => {
