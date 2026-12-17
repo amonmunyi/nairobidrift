@@ -13,11 +13,12 @@ function Asset({ src, alt, className }: { src?: string; alt: string; className: 
   return <img className={className} src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 export default function PlayerDataCard({ player }: { player: PlayerRecord }) {
+  const [artworkFailed, setArtworkFailed] = useState(false);
   const artwork = player.cardImageUrl || player.imageUrl || player.portraitUrl;
   return <article className="player-data-card">
     <div className="player-data-art">
-      <Asset src={artwork} alt={player.name + " player card"} className="player-data-card-image" />
-      {!artwork && <div className="player-data-art-fallback"><span>{player.overall ?? "ND"}</span><strong>{player.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</strong><small>ARTWORK UNAVAILABLE</small></div>}
+      {artwork && !artworkFailed && <img className="player-data-card-image" src={artwork} alt={player.name + " player card"} loading="lazy" referrerPolicy="no-referrer" onError={() => setArtworkFailed(true)} />}
+      {(!artwork || artworkFailed) && <div className="player-data-art-fallback"><span>{player.overall ?? "ND"}</span><strong>{player.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</strong><small>ARTWORK UNAVAILABLE</small></div>}
       {player.overall !== undefined && <strong className="player-data-rating">{player.overall}</strong>}
       <span className="player-data-position">{player.position || "—"}</span>
     </div>
