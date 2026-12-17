@@ -19,7 +19,7 @@ export default function PlayerDataCard({ player }: { player: PlayerRecord }) {
   return <article className="player-data-card">
     <div className="player-data-art">
       {artwork && !artworkFailed && <img className="player-data-card-image" src={artwork} alt={playerName + " player card"} loading="lazy" referrerPolicy="no-referrer" onError={() => setArtworkFailed(true)} />}
-      {(!artwork || artworkFailed) && <div className="player-data-art-fallback"><span>{player.overall ?? "ND"}</span><strong>{player.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</strong><small>ARTWORK UNAVAILABLE</small></div>}
+      {(!artwork || artworkFailed) && <div className="player-data-art-fallback"><span>{player.overall ?? "ND"}</span><strong>{playerName.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</strong><small>ARTWORK UNAVAILABLE</small></div>}
       {player.overall !== undefined && <strong className="player-data-rating">{player.overall}</strong>}
       <span className="player-data-position">{player.position || "—"}</span>
     </div>
