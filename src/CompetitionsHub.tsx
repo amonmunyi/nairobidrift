@@ -48,7 +48,7 @@ export default function CompetitionsHub({ uid }: { uid: string }) {
     if (!selectedId) { setFixtures([]); return; }
     return onSnapshot(
       collection(db, "competitions", selectedId, "fixtures"),
-      snapshot => setFixtures(snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+      snapshot => setFixtures(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Row))
         .sort((a, b) => dateValue(a.scheduledAt) - dateValue(b.scheduledAt))),
       error => setNotice(error.message)
     );
