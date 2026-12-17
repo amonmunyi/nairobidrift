@@ -46,5 +46,7 @@ jobs:
           project_id: nairobidrift-cdae2
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Verify Google Cloud authentication
+        run: gcloud auth print-access-token > /dev/null
       - name: Deploy Firestore rules and Hosting
-        run: npx firebase deploy --project nairobidrift-cdae2 --only firestore:rules,hosting
+        run: npx --yes firebase-tools@15.40.0 deploy --project nairobidrift-cdae2 --only firestore:rules,hosting --non-interactive
