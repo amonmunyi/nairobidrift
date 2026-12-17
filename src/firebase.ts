@@ -2,15 +2,19 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-const required = ["VITE_FIREBASE_API_KEY", "VITE_FIREBASE_AUTH_DOMAIN", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_APP_ID"] as const;
+// Firebase web config is public client configuration. Access to user data is
+// enforced by Firebase Authentication and Firestore Security Rules.
 const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCOE8wMU_fpDZft7sbIzk0J1dr4hpGpuFg",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "nairobidrift-cdae2.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "nairobidrift-cdae2",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "nairobidrift-cdae2.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "584342839902",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:584342839902:web:f21421e2aab1a1021e4acf",
 };
-export const missingFirebaseConfig = required.filter((key) => !import.meta.env[key]);
-const app = missingFirebaseConfig.length === 0 ? (getApps()[0] ?? initializeApp(config)) : null;
-export const auth = app ? getAuth(app) : null;
-export const db = app ? getFirestore(app) : null;
+
+const app = getApps()[0] ?? initializeApp(config);
+
+export const auth = getAuth(app);
+export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
