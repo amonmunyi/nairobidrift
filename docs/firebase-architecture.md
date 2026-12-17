@@ -23,11 +23,24 @@ Current published free quota for one Firestore database:
 If Spark quota is exceeded, the affected product is unavailable for the rest of the month; the app must handle quota errors gracefully and avoid automatic paid upgrades.
 
 ## Data model
-All private user data is scoped under users/{uid}, users/{uid}/matches/{matchId}, users/{uid}/opponents/{opponentId}, and users/{uid}/settings/{settingId}.
+All private user data is scoped under:
+- `users/{uid}`
+- `users/{uid}/matches/{matchId}`
+- `users/{uid}/opponents/{opponentId}`
+- `users/{uid}/ratingEvents/{eventId}`
+- `users/{uid}/settings/{settingId}`
 
-Match documents should include owner UID, client-generated UUID, playedAt, edition, season, ranked flag, home/away sides, scores, status, verification metadata, stat snapshots, OCR confidence and revision number. Missing metrics must be omitted, never stored as zero.
+Every match document must include `ownerUid`, a client-generated UUID document ID, `status`, `playedAt`, `edition`, `season`, `ranked`, sides, scores, optional stat snapshots, OCR confidence, and a revision number. Missing metrics must be omitted, never stored as zero.
 
-Only the owner can access their private data. Only owner-verified ranked matches affect Elo. Elo starts at 1000. Rating changes must be stored as auditable events and applied idempotently.
+### Match lifecycle and security
+- A match may be created only with status `draft` or `pending_review`.
+- The owner can edit or delete an unverified match.
+- Verification is an explicit update to status `verified`, with `verifiedBy` equal to the authenticated UID and `verifiedAt` equal to the server request time.
+- Once verified, a match cannot be updated or deleted through client Firestore access.
+- Only owner-verified ranked matches affect Elo. Elo starts at 1000.
+- Rating changes are stored as immutable, auditable events and applied idempotently by the application.
+
+Opponent and rating-event documents must include `ownerUid` matching the parent user's UID. All access is owner-scoped.
 
 ## Offline behavior
 Use IndexedDB for offline drafts and screenshots. Every draft gets a client-generated UUID. On reconnect, sync using that UUID as the Firestore document ID so retries do not create duplicate matches. A conflict must never silently overwrite a verified record.
