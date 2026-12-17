@@ -77,6 +77,37 @@ service cloud.firestore {
       }
     }
 
+    // Community tactic submissions remain private to their author until
+    // approved by the platform owner. Approved entries are public to signed-in players.
+    match /communityTactics/{tacticId} {
+      allow create: if request.auth != null
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.formation is string
+        && request.resource.data.code is string
+        && request.resource.data.code.size() >= 6
+        && request.resource.data.code.size() <= 24;
+      allow read: if request.auth != null
+        && (isPlatformAdmin()
+          || resource.data.status == 'approved'
+          || resource.data.createdByUid == request.auth.uid);
+      allow update, delete: if isPlatformAdmin();
+    }
+
+    match /communityPlayerPicks/{pickId} {
+      allow create: if request.auth != null
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.playerName is string
+        && request.resource.data.playerName.size() > 1
+        && request.resource.data.position is string;
+      allow read: if request.auth != null
+        && (isPlatformAdmin()
+          || resource.data.status == 'approved'
+          || resource.data.createdByUid == request.auth.uid);
+      allow update, delete: if isPlatformAdmin();
+    }
+
     // Players can submit reports; only the platform owner can review them.
     match /reports/{reportId} {
       allow create: if request.auth != null
