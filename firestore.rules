@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) { return request.auth != null && request.auth.uid == userId; }
+    match /users/{userId} {
+      allow read, create, update: if signedInAs(userId);
+      allow delete: if false;
+      match /matches/{matchId} {
+        allow read, create: if signedInAs(userId);
+        allow update: if signedInAs(userId) && resource.data.status != 'verified';
+        allow delete: if signedInAs(userId) && resource.data.status != 'verified';
+      }
+      match /opponents/{opponentId} {
+        allow read, create, update: if signedInAs(userId);
+        allow delete: if false;
+      }
+      match /ratingEvents/{eventId} {
+        allow read, create: if signedInAs(userId);
+        allow update, delete: if false;
+      }
+      match /settings/{settingId} {
+        allow read, create, update: if signedInAs(userId);
+        allow delete: if false;
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

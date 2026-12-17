@@ -1,55 +1,51 @@
 # NairobiDrift
 
-NairobiDrift is a private-first EAFC match tracker and performance analytics platform.
+NairobiDrift is a private-first EAFC match tracker and performance analytics PWA.
 
 ## Product principle
-
 **One screenshot. One review. One save.**
 
-A player uploads the final post-match statistics screen. The system extracts the available values, maps the user's team, highlights uncertain readings, and presents one review step. The owner confirms the record. Verified data then powers match history, opponent comparisons, analytics, and ranked Elo updates.
+Upload one final post-match statistics screenshot. The app extracts available values, identifies the user's side, highlights uncertain readings, and presents one review step. The owner confirms the record. Verified data powers match history, opponent comparisons, analytics and ranked Elo updates.
 
-## Locked product decisions
-
+## Locked decisions
 - Primary player: NairobiDrift.
 - Elo starting rating: 1,000.
 - Opponent strength estimates: Elo-based and scoped to the owner's recorded matches.
 - Match verification: owner review and confirmation.
-- Offline support: cached viewing and offline match drafts with safe later sync.
-- Backend and database hosting: Render.
-- Source control: GitHub.
-- No Firebase dependency.
-- Missing statistics remain missing; they are never silently converted to zero.
+- Offline support: cached viewing and offline match drafts.
+- No PostgreSQL, no Firebase Storage, no Cloud Functions and no paid services.
+- Firebase Spark only; do not link a billing account or upgrade to Blaze.
+- Cloud Firestore stores match records and extracted statistics.
+- Firebase Authentication handles sign-in.
+- Firebase Hosting serves the static PWA.
+- Original screenshots stay in browser IndexedDB on the device because Firebase Cloud Storage requires Blaze.
+- Missing statistics remain missing, never silently zero.
 - Only owner-verified ranked matches affect Elo.
 - Casual/unranked matches never change Elo.
 
-## Current implementation
+## Stack
+- Frontend: React + TypeScript + Vite.
+- Authentication: Firebase Authentication (Google and email/password).
+- Database: Cloud Firestore.
+- Hosting: Firebase Hosting (Spark free quota).
+- Offline drafts and screenshots: browser IndexedDB.
+- OCR: client-side adapter planned; no paid OCR service or Cloud Functions.
 
-The first implementation milestone is database-first:
+## Setup
+1. Create a Firebase project and keep it on the Spark plan.
+2. Register a Web App in Firebase Project Settings.
+3. Enable Google and Email/Password under Authentication sign-in methods.
+4. Create a Cloud Firestore database.
+5. Copy .env.example to .env and fill the Firebase web app values.
+6. Deploy the Firestore rules and Hosting site with the Firebase CLI.
 
-- PostgreSQL schema for users, player profiles, editions, seasons, opponents via guest profiles, matches, sides, screenshots, stat snapshots, verification, revisions, and Elo history.
-- Express API health and database-readiness endpoints.
-- TypeScript backend scaffold.
+Local development: npm install, then npm run dev.
+Build: npm run build.
+Deploy rules and Hosting: firebase deploy --only firestore:rules,hosting.
 
-## Local development
+## Free-plan limits
+Firestore Spark includes 1 GiB stored data, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day and 10 GiB/month outbound transfer. Firebase Hosting includes 10 GB storage and 360 MB/day data transfer. Exceeding Spark quotas can make the affected product unavailable until the quota resets.
 
-Requirements: Node.js 22+ and PostgreSQL.
+Cloud Storage for Firebase requires Blaze, so screenshots are kept locally in IndexedDB in the no-billing version. Do not enable Cloud Functions or any other billing-gated service.
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
-2. Install dependencies with `npm install`.
-3. Apply the SQL migration in `database/migrations/001_initial_schema.sql`.
-4. Start the API with `npm run dev`.
-
-The API exposes `GET /health` and `GET /ready`.
-
-## Architecture
-
-- Frontend: responsive React + TypeScript PWA (next milestone).
-- Backend: Node.js + Express + TypeScript.
-- Database: PostgreSQL on Render.
-- Offline drafts: browser IndexedDB, with idempotent client-generated match IDs.
-- Screenshot storage: private object storage; never rely on an ephemeral service filesystem.
-- OCR: replaceable extraction adapter; raw OCR and confidence are retained for review.
-
-## Security
-
-Secrets belong in deployment environment variables, never in Git. All owner-scoped data access must be enforced server-side. Screenshot access must use private storage and short-lived signed URLs.
+See docs/firebase-architecture.md for the data model and offline-sync rules.

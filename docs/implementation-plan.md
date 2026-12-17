@@ -1,47 +1,42 @@
 # NairobiDrift implementation plan
 
-## Milestone 1: Database foundation
-
-- [x] Establish PostgreSQL schema and core integrity constraints.
-- [x] Define match snapshots and metric registry.
-- [x] Record owner verification and auditable revisions.
-- [x] Define owner-scoped Elo configuration and immutable rating events.
-- [ ] Run migration against a real PostgreSQL instance.
-- [ ] Add migration runner and automated schema tests.
+## Milestone 1: Firebase foundation
+- [x] Replace PostgreSQL backend direction with Firebase Spark architecture.
+- [x] Add Firebase Authentication client setup.
+- [x] Add Firestore security rules for owner-scoped private data.
+- [x] Add Firebase Hosting configuration.
+- [x] Define Spark-only architecture and screenshot storage limitation.
+- [ ] Create Firebase project and provide web app config.
+- [ ] Enable Authentication providers and create Firestore database.
+- [ ] Deploy rules and Hosting.
 
 ## Milestone 2: Match recording
-
-- [ ] Owner authentication and primary player profile.
-- [ ] Opponent/guest profile management.
-- [ ] Draft match creation and idempotent offline sync.
-- [ ] Private screenshot storage and upload validation.
-- [ ] Match review and owner verification workflow.
+- [ ] Owner profile and opponent/guest profile management.
+- [ ] Offline match drafts and IndexedDB screenshot storage.
+- [ ] Single final screenshot upload and browser-side OCR.
+- [ ] Review/correction and owner verification.
+- [ ] Idempotent Firestore sync by client-generated UUID.
 
 ## Milestone 3: OCR validation
-
-- [ ] Implement replaceable OCR adapter.
 - [ ] Preserve raw extraction, confidence, and screenshot provenance.
 - [ ] Validate using real EAFC halftime/fulltime screenshots.
-- [ ] Never treat OCR output as verified data.
-- [ ] Support a single final screenshot as the default workflow.
+- [ ] OCR never verifies a match.
+- [ ] One final screenshot remains the default workflow.
 
 ## Milestone 4: Analytics
-
 - [ ] Match history and reports.
 - [ ] Head-to-head and opponent Elo estimates.
 - [ ] NairobiDrift skill rating.
 - [ ] Trends with sample sizes and confidence labels.
-- [ ] CSV/XLSX export.
+- [ ] CSV export.
 
 ## Engineering rules
-
-1. A match has exactly one home side and one away side.
-2. A match has exactly one side controlled by the owner.
-3. Missing metrics are absent, not zero.
-4. Verified records are never overwritten silently.
-5. Only verified ranked matches update Elo.
-6. Elo changes are transactional and auditable.
-7. Offline sync uses a client-generated UUID and is idempotent.
-8. A sync conflict never silently overwrites a verified match.
-9. Guest opponent profiles are unique within an owner's namespace.
-10. Historical matches remain attached to their original game edition and season.
+1. Missing metrics are absent, not zero.
+2. Verified records are never overwritten silently.
+3. Only verified ranked matches update Elo.
+4. Rating events are auditable and idempotent.
+5. Offline sync uses client-generated UUIDs.
+6. Conflicts never silently overwrite verified records.
+7. Guest opponent profiles are unique within an owner's namespace.
+8. Historical matches remain attached to their original game edition and season.
+9. Never upgrade Firebase to Blaze or link billing without explicit user approval.
