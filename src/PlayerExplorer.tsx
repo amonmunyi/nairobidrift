@@ -24,6 +24,7 @@ const initials = (name: string) => name.split(/\\s+/).map(part => part[0]).slice
 export default function PlayerExplorer() {
   const [edition, setEdition] = useState("FC 27");
   const [players, setPlayers] = useState<Player[]>([]);
+  const [displayApproved, setDisplayApproved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
@@ -42,7 +43,12 @@ export default function PlayerExplorer() {
   useEffect(() => {
     setLoading(true);
     setLoadError("");
-    const stop = onSnapshot(
+    const stopMeta = onSnapshot(
+      query(collection(db, "playerDataMeta"), where("edition", "==", edition)),
+      snapshot => setDisplayApproved(snapshot.docs.some(item => item.data().displayApproved === true)),
+      error => setLoadError(error.message)
+    );
+    const stopPlayers = onSnapshot(
       query(collection(db, "externalPlayers"), where("edition", "==", edition)),
       snapshot => {
         setPlayers(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Player))
@@ -51,16 +57,17 @@ export default function PlayerExplorer() {
       },
       error => { setLoadError(error.message); setLoading(false); }
     );
-    return () => stop();
+    return () => { stopMeta(); stopPlayers(); };
   }, [edition]);
 
-  const clubs = useMemo(() => ["All clubs", ...new Set(players.map(player => player.club).filter((value): value is string => !!value).sort())], [players]);
-  const nations = useMemo(() => ["All nations", ...new Set(players.map(player => player.nation).filter((value): value is string => !!value).sort())], [players]);
-  const positions = useMemo(() => ["All positions", ...new Set(players.flatMap(player => [player.position, ...(player.alternatePositions ?? [])]).filter((value): value is string => !!value).sort())], [players]);
+  const approvedPlayers = displayApproved ? players : [];
+  const clubs = useMemo(() => ["All clubs", ...new Set(approvedPlayers.map(player => player.club).filter((value): value is string => !!value).sort())], [approvedPlayers]);
+  const nations = useMemo(() => ["All nations", ...new Set(approvedPlayers.map(player => player.nation).filter((value): value is string => !!value).sort())], [approvedPlayers]);
+  const positions = useMemo(() => ["All positions", ...new Set(approvedPlayers.flatMap(player => [player.position, ...(player.alternatePositions ?? [])]).filter((value): value is string => !!value).sort())], [approvedPlayers]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return players.filter(player => {
+    return approvedPlayers.filter(player => {
       const name = String(player.name ?? "").toLowerCase();
       const matchesSearch = !term || [name, player.club, player.nation, player.league, player.position]
         .some(value => String(value ?? "").toLowerCase().includes(term));
@@ -74,11 +81,11 @@ export default function PlayerExplorer() {
     }).sort((a, b) => {
       if (sort === "name") return String(a.name ?? "").localeCompare(String(b.name ?? ""));
       const av = numberValue(a[sort]) ?? -1, bv = numberValue(b[sort]) ?? -1;
-      return bv - av;
+      return sort === "age" ? av - bv : bv - av;
     });
-  }, [players, search, position, club, nation, minOverall, minPotential, maxAge, sort]);
+  }, [approvedPlayers, search, position, club, nation, minOverall, minPotential, maxAge, sort]);
 
-  const compared = useMemo(() => compareIds.map(id => players.find(player => player.id === id)).filter((player): player is Player => !!player), [compareIds, players]);
+  const compared = useMemo(() => compareIds.map(id => approvedPlayers.find(player => player.id === id)).filter((player): player is Player => !!player), [compareIds, approvedPlayers]);
   const toggleId = (id: string) => setCompareIds(current => current.includes(id)
     ? current.filter(value => value !== id)
     : current.length < 4 ? [...current, id] : current);
@@ -96,7 +103,7 @@ export default function PlayerExplorer() {
         <span className="eyebrow">NAIROBIDRIFT · PLAYER INTELLIGENCE</span>
         <h2>Find your next <span>game changer.</span></h2>
         <p>Explore the player pool, scout by attributes and build a shortlist for your next squad.</p>
-        <div className="player-explorer-meta"><span><Users size={14}/> {players.length.toLocaleString()} records loaded</span><span><GitCompareArrows size={14}/> Compare up to 4 players</span><span><Bookmark size={14}/> {shortlist.length} shortlisted</span></div>
+        <div className="player-explorer-meta"><span><Users size={14}/> {approvedPlayers.length.toLocaleString()} records loaded</span><span><GitCompareArrows size={14}/> Compare up to 4 players</span><span><Bookmark size={14}/> {shortlist.length} shortlisted</span></div>
       </div>
       <div className="player-explorer-emblem"><Sparkles size={30}/><strong>SCOUT<br/>SMARTER</strong></div>
     </section>
@@ -129,7 +136,7 @@ export default function PlayerExplorer() {
 
     {loading ? <div className="player-empty"><div className="player-empty-mark"><Users size={24}/></div><strong>Loading player records…</strong><p>Connecting to the NairobiDrift player catalogue.</p></div>
       : loadError ? <div className="player-empty"><strong>Player catalogue unavailable</strong><p>{loadError}</p></div>
-      : filtered.length === 0 ? <div className="player-empty"><div className="player-empty-mark"><Search size={24}/></div><strong>{players.length ? "No players match those filters" : "Player records are not connected yet"}</strong><p>{players.length ? "Try widening your filters or clearing the search." : "The scouting interface is ready. Verified player records will appear here once an approved data feed is connected. We will not fill the database with made-up ratings or reuse data without permission."}</p>{players.length > 0 && <button className="player-reset-button" onClick={clearFilters}>Clear all filters</button>}</div>
+      : filtered.length === 0 ? <div className="player-empty"><div className="player-empty-mark"><Search size={24}/></div><strong>{approvedPlayers.length ? "No players match those filters" : "Player data access is not approved yet"}</strong><p>{approvedPlayers.length ? "Try widening your filters or clearing the search." : "The scouting experience is ready, but the current provider data cannot be displayed until written display and redistribution permission is confirmed. We will not publish data just because an API key exists."}</p>{approvedPlayers.length > 0 && <button className="player-reset-button" onClick={clearFilters}>Clear all filters</button>}</div>
       : <div className="player-card-grid">{filtered.map(player => {
         const artwork = player.cardImageUrl || player.imageUrl || player.portraitUrl;
         const isCompared = compareIds.includes(player.id);
@@ -151,7 +158,7 @@ export default function PlayerExplorer() {
         </article>;
       })}</div>}
 
-    <div className="player-explorer-bottom"><span>Showing {filtered.length.toLocaleString()} of {players.length.toLocaleString()} records</span><span>Source fields remain attributed to their provider.</span></div>
+    <div className="player-explorer-bottom"><span>Showing {filtered.length.toLocaleString()} of {players.length.toLocaleString()} records</span><span>Waiting for approved player-data access</span></div>
 
     {compareIds.length > 0 && <div className="player-compare-dock"><div><GitCompareArrows size={18}/><strong>{compareIds.length} / 4 selected</strong><small>{compared.map(player => player.name).join(" · ")}</small></div><button className="player-compare-clear" onClick={() => setCompareIds([])}>Clear</button><button className="primary-button compact" disabled={compareIds.length < 2} onClick={() => setShowCompare(true)}>Compare players <ChevronDown size={15}/></button></div>}
 
