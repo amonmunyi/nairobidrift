@@ -3,16 +3,7 @@ import { URL } from "node:url";
 import Busboy from "busboy";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { loadTemplateMetadata, parseEaFile, parseCareerData } from "eafc-db-kit";
-
-const PORT = Number(process.env.PORT || 10000);
-const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "nairobidrift-cdae2";
-const MAX_FILE_BYTES = 24 * 1024 * 1024;
-const MAX_IMPORTS_PER_HOUR = 5;
-const RATE_WINDOW_MS = 60 * 60 * 1000;
-const allowedOrigins = new Set(
-  (process.env.ALLOWED_ORIGINS || "https://nairobidrift.onrender.com,https://nairobidrift.com,https://www.nairobidrift.com,https://nairobidrift-preview.onrender.com,http://localhost:5173")
-    .split(",").map((origin) => origin.trim()).filter(Boolean)
-);
+import { PORT, PROJECT_ID, MAX_FILE_BYTES, MAX_IMPORTS_PER_HOUR, RATE_WINDOW_MS, allowedOrigins } from "./config.mjs";
 const jwks = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const rateBuckets = new Map();
 
