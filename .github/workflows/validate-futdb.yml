@@ -2,14 +2,6 @@ name: Validate FUT-DB API
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/futdb-api-validation-migration
-    paths:
-      - "scripts/futdb-client.mjs"
-      - "scripts/validate-futdb-api.mjs"
-      - "tests/futdb-api.test.mjs"
-      - ".github/workflows/validate-futdb.yml"
 
 jobs:
   validate:
