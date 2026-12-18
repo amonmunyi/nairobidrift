@@ -17,7 +17,10 @@ if (!providerUrl || !providerToken || !edition || !projectId || !serviceAccountR
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
 const now = new Date().toISOString();
-const source = process.env.PLAYER_DATA_SOURCE || "futdb";
+const source = process.env.PLAYER_DATA_SOURCE;
+if (source !== "futdb") {
+  throw new Error("PLAYER_DATA_SOURCE must be explicitly set to futdb before sync can run.");
+}
 
 function assetUrl(...values) {
   const candidate = values.find(value => typeof value === "string" && value.trim());
