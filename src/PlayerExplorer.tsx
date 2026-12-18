@@ -19,7 +19,11 @@ const attributeGroups = ["pace", "shooting", "passing", "dribbling", "defending"
 
 const numberValue = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
-const initials = (name: string) => name.split(/\\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
+const categoryAverage = (player: Player, group: string): number | undefined => {
+  const values = Object.values(player.attributes?.[group] ?? {}).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
+};
+const initials = (name: string) => name.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
 
 export default function PlayerExplorer() {
   const [edition, setEdition] = useState("FC 27");
@@ -34,6 +38,8 @@ export default function PlayerExplorer() {
   const [minOverall, setMinOverall] = useState("");
   const [minPotential, setMinPotential] = useState("");
   const [maxAge, setMaxAge] = useState("");
+  const [playStyle, setPlayStyle] = useState("All PlayStyles");
+  const [minimumAttributes, setMinimumAttributes] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<SortKey>("overall");
   const [shortlist, setShortlist] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -64,6 +70,7 @@ export default function PlayerExplorer() {
   const clubs = useMemo(() => ["All clubs", ...new Set(approvedPlayers.map(player => player.club).filter((value): value is string => !!value).sort())], [approvedPlayers]);
   const nations = useMemo(() => ["All nations", ...new Set(approvedPlayers.map(player => player.nation).filter((value): value is string => !!value).sort())], [approvedPlayers]);
   const positions = useMemo(() => ["All positions", ...new Set(approvedPlayers.flatMap(player => [player.position, ...(player.alternatePositions ?? [])]).filter((value): value is string => !!value).sort())], [approvedPlayers]);
+  const playStyles = useMemo(() => ["All PlayStyles", ...new Set(approvedPlayers.flatMap(player => [...(player.playStyles ?? []), ...(player.playStylesPlus ?? [])]))], [approvedPlayers]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -77,13 +84,15 @@ export default function PlayerExplorer() {
       const matchesOverall = !minOverall || (numberValue(player.overall) ?? -1) >= Number(minOverall);
       const matchesPotential = !minPotential || (numberValue(player.potential) ?? -1) >= Number(minPotential);
       const matchesAge = !maxAge || (numberValue(player.age) !== undefined && Number(player.age) <= Number(maxAge));
-      return matchesSearch && matchesPosition && matchesClub && matchesNation && matchesOverall && matchesPotential && matchesAge;
+      const matchesPlayStyle = playStyle === "All PlayStyles" || player.playStyles?.includes(playStyle) || player.playStylesPlus?.includes(playStyle);
+      const matchesAttributes = Object.entries(minimumAttributes).every(([group, minimum]) => !minimum || (categoryAverage(player, group) ?? -1) >= Number(minimum));
+      return matchesSearch && matchesPosition && matchesClub && matchesNation && matchesOverall && matchesPotential && matchesAge && matchesPlayStyle && matchesAttributes;
     }).sort((a, b) => {
       if (sort === "name") return String(a.name ?? "").localeCompare(String(b.name ?? ""));
       const av = numberValue(a[sort]) ?? -1, bv = numberValue(b[sort]) ?? -1;
       return sort === "age" ? av - bv : bv - av;
     });
-  }, [approvedPlayers, search, position, club, nation, minOverall, minPotential, maxAge, sort]);
+  }, [approvedPlayers, search, position, club, nation, minOverall, minPotential, maxAge, playStyle, minimumAttributes, sort]);
 
   const compared = useMemo(() => compareIds.map(id => approvedPlayers.find(player => player.id === id)).filter((player): player is Player => !!player), [compareIds, approvedPlayers]);
   const toggleId = (id: string) => setCompareIds(current => current.includes(id)
@@ -93,9 +102,9 @@ export default function PlayerExplorer() {
     ? current.filter(value => value !== id) : [...current, id]);
   const clearFilters = () => {
     setSearch(""); setPosition("All positions"); setClub("All clubs"); setNation("All nations");
-    setMinOverall(""); setMinPotential(""); setMaxAge(""); setSort("overall");
+    setMinOverall(""); setMinPotential(""); setMaxAge(""); setPlayStyle("All PlayStyles"); setMinimumAttributes({}); setSort("overall");
   };
-  const activeFilters = [position !== "All positions", club !== "All clubs", nation !== "All nations", !!minOverall, !!minPotential, !!maxAge].filter(Boolean).length;
+  const activeFilters = [position !== "All positions", club !== "All clubs", nation !== "All nations", !!minOverall, !!minPotential, !!maxAge, playStyle !== "All PlayStyles", ...Object.values(minimumAttributes).map(Boolean)].filter(Boolean).length;
 
   return <div className="player-explorer">
     <section className="player-explorer-hero">
@@ -125,6 +134,8 @@ export default function PlayerExplorer() {
         <label><span>Minimum overall</span><input type="number" min="0" max="99" placeholder="Any" value={minOverall} onChange={event => setMinOverall(event.target.value)}/></label>
         <label><span>Minimum potential</span><input type="number" min="0" max="99" placeholder="Any" value={minPotential} onChange={event => setMinPotential(event.target.value)}/></label>
         <label><span>Maximum age</span><input type="number" min="15" max="60" placeholder="Any" value={maxAge} onChange={event => setMaxAge(event.target.value)}/></label>
+        <label><span>PlayStyle</span><select value={playStyle} onChange={event => setPlayStyle(event.target.value)}>{playStyles.map(value => <option key={value}>{value}</option>)}</select></label>
+        {["pace", "shooting", "passing", "dribbling", "defending", "physicality"].map(group => <label key={group}><span>{"Minimum " + group}</span><input type="number" min="0" max="99" placeholder="Any" value={minimumAttributes[group] ?? ""} onChange={event => setMinimumAttributes(current => ({ ...current, [group]: event.target.value }))}/></label>)}
       </div>
       <p className="player-filter-note">Filters only use fields actually present in the selected player records. Missing values are never invented.</p>
     </section>}
