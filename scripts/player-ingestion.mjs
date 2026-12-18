@@ -1,4 +1,4 @@
-import { getFutDbItems, mapFutDbPlayer } from "./futdb-client.mjs";
+import { futDbRequest, getFutDbItems, mapFutDbPlayer } from "./futdb-client.mjs";
 
 export const FUTDB_SUPPORTED_EDITION = "FC 27";
 export const MAX_PROVIDER_PAGES = 1000;
@@ -20,6 +20,7 @@ export function stableJson(value) {
 export function hashPlayerRecord(record, createHash) {
   const payload = { ...record };
   delete payload.syncedAt;
+  delete payload.retrievedAt;
   delete payload.contentHash;
   return createHash("sha256").update(JSON.stringify(stableJson(payload))).digest("hex");
 }
@@ -44,7 +45,7 @@ export function mapFutDbCardToStagingRecord(card, retrievedAt) {
     recordType: "ultimate_team",
     edition: FUTDB_SUPPORTED_EDITION,
     name: mapped.name,
-    normalizedName: mapped.name.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase().replace(/\\s+/g, " "),
+    normalizedName: mapped.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " "),
     position: mapped.position,
     overall: mapped.overall,
     ...(mapped.resourceId !== undefined ? { resourceId: mapped.resourceId } : {}),
@@ -104,7 +105,6 @@ export function planStagingUpserts(incoming, existing, createHash) {
 }
 
 export async function fetchAllFutDbPlayers({ apiKey, baseUrl, fetchImpl = fetch, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
-  const { futDbRequest } = await import("./futdb-client.mjs");
   const all = [];
   let page = 1;
   let pageTotal = 1;
