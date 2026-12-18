@@ -11,9 +11,6 @@ const pct = (value: number | undefined) => value === undefined ? "—" : value.t
 function userStats(match: Match): Stats {
   return match.userSide === "home" ? match.homeStats ?? {} : match.awayStats ?? {};
 }
-function opponentStats(match: Match): Stats {
-  return match.userSide === "home" ? match.awayStats ?? {} : match.homeStats ?? {};
-}
 function userScore(match: Match) {
   return match.userSide === "home" ? match.homeScore : match.awayScore;
 }
