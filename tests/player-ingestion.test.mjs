@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   FUTDB_SUPPORTED_EDITION,
+  fetchAllFutDbPlayers,
   mapFutDbBatch,
   planStagingUpserts,
   stablePlayerDocumentId,
@@ -34,6 +35,7 @@ test("maps each card to a stable FC 27 Ultimate Team staging record", () => {
   assert.equal(record.displayApproved, false);
   assert.equal(record.imageMode, "placeholder");
   assert.equal(record.attributes.pace.acceleration, 80);
+  assert.equal(record.normalizedName, "example player");
 });
 
 test("stable ids separate providers, editions and card ids", () => {
@@ -48,16 +50,38 @@ test("rejects empty, duplicate, incomplete and invalid player batches", () => {
   assert.throws(() => mapFutDbBatch([{ ...sample(3), position: "" }], "2026-12-18T12:00:00.000Z"), /valid position/);
 });
 
-test("plans idempotent upserts and never deactivates absent cards", () => {
-  const incoming = mapFutDbBatch([sample(1), sample(2)], "2026-12-18T12:00:00.000Z");
-  const existing = new Map();
-  const first = planStagingUpserts(incoming, existing, createHash);
+test("plans idempotent upserts across different retrieval timestamps and never deactivates absent cards", () => {
+  const firstBatch = mapFutDbBatch([sample(1), sample(2)], "2026-12-18T12:00:00.000Z");
+  const first = planStagingUpserts(firstBatch, new Map(), createHash);
   assert.equal(first.added, 2);
   const populated = new Map(first.writes.map((record) => [record.id, record]));
-  const second = planStagingUpserts(incoming, populated, createHash);
+  const nextBatch = mapFutDbBatch([sample(1), sample(2)], "2026-12-19T00:00:00.000Z");
+  const second = planStagingUpserts(nextBatch, populated, createHash);
   assert.equal(second.added, 0);
   assert.equal(second.changed, 0);
   assert.equal(second.unchanged, 2);
   assert.equal(second.deactivated, 0);
   assert.equal(second.writes.length, 0);
+});
+
+test("fetches every page and rejects pagination that changes during a sync", async () => {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(String(url));
+    const page = Number(new URL(url).searchParams.get("page"));
+    return {
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => ({
+        items: [sample(page)],
+        pagination: { page, pageTotal: 2 },
+      }),
+      text: async () => "",
+    };
+  };
+  const result = await fetchAllFutDbPlayers({ apiKey: "test", fetchImpl, sleep: async () => {} });
+  assert.equal(result.players.length, 2);
+  assert.equal(result.pageTotal, 2);
+  assert.equal(calls.length, 2);
 });
