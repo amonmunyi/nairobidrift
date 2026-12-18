@@ -45,7 +45,7 @@ export function mapFutDbPlayer(card, edition) {
     },
     // The image endpoint is authenticated. Do not expose the API key in a browser URL
     // or pretend this endpoint is a public image URL.
-    imageEndpoint: `/api/players/${id}/image`,
+    providerImagePath: `/api/players/${id}/image`,
   };
 }
 
