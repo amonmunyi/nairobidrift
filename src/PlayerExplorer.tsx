@@ -9,7 +9,7 @@ type Player = {
   overall?: number; potential?: number; age?: number; value?: number | string; wage?: number | string;
   club?: string; nation?: string; league?: string; rarity?: string; source?: string;
   cardImageUrl?: string; imageUrl?: string; portraitUrl?: string;
-  attributes?: Record<string, Record<string, number | null>>;
+  attributes?: Record<string, Record<string, number | null> | number | null>;
   playStyles?: string[]; playStylesPlus?: string[]; alternatePositions?: string[];
   isActive?: boolean;
 };
@@ -20,7 +20,10 @@ const attributeGroups = ["pace", "shooting", "passing", "dribbling", "defending"
 const numberValue = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 const categoryAverage = (player: Player, group: string): number | undefined => {
-  const values = Object.values(player.attributes?.[group] ?? {}).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  const groupValue = player.attributes?.[group];
+  if (typeof groupValue === "number" && Number.isFinite(groupValue)) return groupValue;
+  if (!groupValue || typeof groupValue !== "object") return undefined;
+  const values = Object.values(groupValue).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
 };
 const initials = (name: string) => name.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
