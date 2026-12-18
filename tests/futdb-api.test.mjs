@@ -30,7 +30,7 @@ test("maps FUT-DB player and card identifiers without inventing image URLs", () 
   assert.equal(player.clubId, 10);
   assert.deepEqual(player.attributes.pace, { acceleration: 80, sprintSpeed: 78 });
   assert.equal(player.imageUrl, undefined);
-  assert.equal(player.imageEndpoint, "/api/players/123/image");
+  assert.equal(player.providerImagePath, "/api/players/123/image");
 });
 
 test("rejects malformed player list responses", () => {
