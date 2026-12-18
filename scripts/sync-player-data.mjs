@@ -17,7 +17,7 @@ if (!providerUrl || !providerToken || !edition || !projectId || !serviceAccountR
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
 const now = new Date().toISOString();
-const source = process.env.PLAYER_DATA_SOURCE || "futgg";
+const source = process.env.PLAYER_DATA_SOURCE || "futdb";
 
 function assetUrl(...values) {
   const candidate = values.find(value => typeof value === "string" && value.trim());
