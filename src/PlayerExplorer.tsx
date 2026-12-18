@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { ArrowDownUp, Bookmark, Check, ChevronDown, GitCompareArrows, Search, SlidersHorizontal, Sparkles, Users, X } from "lucide-react";
+import { ArrowDownUp, Bookmark, ChevronDown, GitCompareArrows, Search, SlidersHorizontal, Sparkles, Users, X } from "lucide-react";
 import { db } from "./firebase";
 import "./player-explorer.css";
 
