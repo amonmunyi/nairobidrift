@@ -14,21 +14,16 @@ FUT-DB is NairobiDrift's intended sole external player-data provider. No other e
 - The player image endpoint is authenticated. The API key must never be placed in a browser URL or frontend bundle.
 - Incremental player updates, player search, full player attributes and market-price endpoints are documented as premium-only.
 
-## Read-only validation
+## Online read-only validation
 
-Run:
+The live API validator runs in GitHub Actions. No repository download, local terminal or local environment setup is required.
 
-```sh
-FUTDB_API_KEY=your_key npm run validate:futdb
-```
+1. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+2. Create a repository secret named `FUTDB_API_KEY` and paste the API key as its value.
+3. Open **Actions → Validate FUT-DB API → Run workflow**.
+4. Open the resulting workflow run to inspect the endpoint counts, pagination metadata, sample field names and rate-limit headers.
 
-Optional:
-
-```sh
-FUTDB_API_BASE_URL=https://api.fut-db.com
-```
-
-The validator calls only page 1 of the five basic catalogue endpoints. It prints item counts, pagination metadata, sample field names and rate-limit headers. It does not save records, fetch images, request prices, call premium endpoints or write to Firestore.
+The workflow calls only page 1 of the five basic catalogue endpoints. It does not save records, fetch images, request prices, call premium endpoints or write to Firestore. The API key is supplied to the runner as a secret and is not committed to the repository or included in the frontend.
 
 ## Data model direction
 
@@ -55,7 +50,7 @@ An API key proves endpoint access, not redistribution rights.
 
 ## Production safety
 
-- No production API key or Firebase service account is required for this PR.
+- The GitHub Actions validation secret is separate from Render production configuration.
 - No Render environment variables are changed.
 - No Cron Job is enabled.
 - No Firestore documents are created, updated, deactivated or deleted.
