@@ -19,6 +19,10 @@ const attributeGroups = ["pace", "shooting", "passing", "dribbling", "defending"
 
 const numberValue = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
+const attributeEntries = (player: Player, group: string): [string, number | null][] => {
+  const value = player.attributes?.[group];
+  return value && typeof value === "object" ? Object.entries(value) : [];
+};
 const categoryAverage = (player: Player, group: string): number | undefined => {
   const groupValue = player.attributes?.[group];
   if (typeof groupValue === "number" && Number.isFinite(groupValue)) return groupValue;
@@ -205,8 +209,8 @@ export default function PlayerExplorer() {
         <div className="player-compare-table-wrap"><table className="player-compare-table"><thead><tr><th>ATTRIBUTE</th>{compared.map(player => <th key={player.id}><strong>{player.name}</strong><small>{player.position ?? "—"} · {player.club ?? "Club unavailable"}</small></th>)}</tr></thead><tbody>
           {(["overall", "potential", "age", "value", "wage"] as const).map(key => <tr key={key}><th>{({overall:"Overall",potential:"Potential",age:"Age",value:"Value",wage:"Wage"} as const)[key]}</th>{compared.map(player => <td key={player.id}>{player[key] ?? "—"}</td>)}</tr>)}
           {attributeGroups.map(group => {
-            const keys = [...new Set(compared.flatMap(player => Object.keys(player.attributes?.[group] ?? {})))];
-            return keys.map(key => <tr key={group + key}><th>{key.replace(/([A-Z])/g, " $1").replace(/^./, value => value.toUpperCase())}</th>{compared.map(player => <td key={player.id}>{player.attributes?.[group]?.[key] ?? "—"}</td>)}</tr>);
+            const keys = [...new Set(compared.flatMap(player => attributeEntries(player, group).map(([key]) => key)))];
+            return keys.map(key => <tr key={group + key}><th>{key.replace(/([A-Z])/g, " $1").replace(/^./, value => value.toUpperCase())}</th>{compared.map(player => <td key={player.id}>{attributeEntries(player, group).find(([attribute]) => attribute === key)?.[1] ?? "—"}</td>)}</tr>);
           })}
           {["playStyles", "playStylesPlus"].map(key => <tr key={key}><th>{key === "playStyles" ? "PlayStyles" : "PlayStyle+"}</th>{compared.map(player => <td key={player.id}>{(player[key as "playStyles" | "playStylesPlus"] ?? []).join(", ") || "—"}</td>)}</tr>)}
         </tbody></table></div>
