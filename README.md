@@ -15,15 +15,17 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - Owner verification and immutable verified matches.
 - Elo starting at 1,000, K-factor 32, and separate rating tracks per EAFC edition.
 - Opponent head-to-head records and private, owner-scoped opponent strength estimates.
-- Dashboard, match history, analytics, rankings, opponents and tactical notebook.
+- Dashboard, match history, analytics, rankings, opponents, tactical notebook and EA FC File Intelligence.
+- Read-only EA FC 25/26/27 squad and Career Mode imports with player, club, standings, fixture and season-stat previews.
 - Offline match drafts stored in IndexedDB and synced when the app is online.
 - Installable PWA shell and cached application entry point.
 
 ## Stack and deployment
 - React + TypeScript + Vite, deployed as a Render static site from the GitHub `main` branch.
 - Render handles frontend builds, production deployments and automatic pull-request previews.
-- Firebase Authentication and Cloud Firestore remain the backend.
-- Firebase Spark only. No billing account, Cloud Functions, paid OCR, Firebase Storage or external backend.
+- Firebase Authentication and Cloud Firestore remain the account and match-data backend.
+- A separate Node.js 24 Render service verifies Firebase ID tokens and parses EA FC uploads in memory. It does not persist original files or write imported records to Firestore.
+- Firebase Spark remains in use. No Cloud Functions, Firebase Storage or paid OCR is introduced.
 - Browser IndexedDB stores local drafts and screenshot files. Firestore stores extracted stats and screenshot metadata only.
 - GitHub Actions validates the app and deploys Firestore security rules. Frontend hosting is handled by Render, not Firebase Hosting.
 
@@ -60,8 +62,16 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - `npm run build` runs TypeScript and the production Vite build.
 - `npm run test:domain` tests result and Elo calculations.
 - `npm run test:futdb` tests the FUT-DB response mapper and read-only validator.
+- `npm test --prefix services/file-importer` checks importer security and upload limits.
+- The `Validate EA FC File Intelligence` GitHub Actions workflow builds the PWA and validates the importer service on pull requests.
 - The live `npm run validate:futdb` check is run online through GitHub Actions using the `FUTDB_API_KEY` repository secret.
 - `npm run test:rules:emulator` runs Firestore security-rule emulator tests.
+
+## EA FC file imports
+- The File Import workspace supports FC 25, FC 26 and FC 27 squad and Career Mode files through `eafc-db-kit`.
+- Uploads are limited to 24 MiB and five per authenticated account per hour per service instance.
+- File bytes are processed in memory only. Imports are previews for the current session and are not automatically saved or shared.
+- See [EA FC File Intelligence](docs/EAFC_FILE_INTELLIGENCE.md) for the service architecture, deployment and privacy boundaries.
 
 ## Important behavior
 - Missing stats stay missing; they are never treated as zero.
