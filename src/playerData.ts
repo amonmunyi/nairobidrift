@@ -20,7 +20,7 @@ export type ExternalPlayer = {
   roles?: string[];
   rolesPlusPlus?: string[];
   attributes?: Record<string, Record<string, number | null>>;
-  imageEndpoint?: string;
+  providerImagePath?: string;
   edition: string;
   name: string;
   normalizedName: string;
