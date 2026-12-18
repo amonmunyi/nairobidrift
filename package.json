@@ -15,7 +15,9 @@
     "test:player-data": "node --test tests/player-data.test.mjs",
     "validate:futdb": "node scripts/validate-futdb-api.mjs",
     "test:futdb": "node --test tests/futdb-api.test.mjs",
-    "prebuild": "npm run test:domain && npm run test:player-data && npm run test:futdb && npm run test:player-intelligence",
+    "test:ingestion": "node --test tests/player-ingestion.test.mjs",
+    "sync:players": "node scripts/sync-player-data.mjs",
+    "prebuild": "npm run test:domain && npm run test:player-data && npm run test:futdb && npm run test:ingestion && npm run test:player-intelligence",
     "test:player-intelligence": "vitest run tests/player-intelligence.test.ts"
   },
   "dependencies": {
