@@ -37,13 +37,15 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 
 ## External player data
 
-- The external player provider contract is defined in `src/playerData.ts`; FUT.GG is the preferred provider, subject to authorised API/feed access.
-- The scheduled sync runner is `scripts/sync-player-data.mjs`. It is fail-closed and does nothing unless `PLAYER_DATA_SYNC_ENABLED=true`.
-- The runner expects a provider endpoint that returns `{ edition, sourceUpdatedAt?, players: [{ sourceId, name, position, overall?, club?, nation?, league?, rarity?, cardImageUrl?, portraitUrl?, imageUrl?, clubBadgeUrl?, nationFlagUrl?, leagueBadgeUrl?, sourceUrl? }] }`. This is an integration contract, not a claim that FUT.GG exposes this endpoint.
-- Server configuration requires `PLAYER_DATA_PROVIDER_URL`, `PLAYER_DATA_PROVIDER_TOKEN`, `PLAYER_DATA_EDITION`, `PLAYER_DATA_SOURCE=futgg`, `FIREBASE_PROJECT_ID`, and `FIREBASE_SERVICE_ACCOUNT_JSON`. Keep credentials in Render secret environment variables, never in the frontend or Git.
-- Each provider record is keyed by provider + edition + source ID, with a content hash, source attribution, sync timestamp, active flag and optional card artwork, portrait, club badge, nation flag and league badge URLs. Image URL aliases from the provider adapter are normalised into these fields; only HTTP(S) asset URLs are accepted. Sync logs added, changed, unchanged and deactivated records; removed records are deactivated rather than deleted.
-- `externalPlayers` is the provider database. `communityPlayerPicks` remains a separate, clearly labelled community signal and is never presented as FUT.GG usage data.
-- Do not enable a scheduled Render Cron Job until FUT.GG authorises access and the server credentials are configured.
+- FUT-DB is NairobiDrift's intended sole external player-data provider. FUT.GG is retired from the product strategy.
+- The API uses the `X-AUTH-TOKEN` request header and provides paginated player, club, league, nation and rarity catalogues.
+- Run `FUTDB_API_KEY=... npm run validate:futdb` to validate read access. The command is read-only and does not write to Firestore.
+- The API adapter maps FUT-DB card IDs separately from EA resource IDs and preserves nullable attributes. Authenticated image endpoints are not exposed as public image URLs.
+- Incremental player updates, player search, full player attributes and price endpoints are documented as premium-only.
+- Public display, caching, image use and redistribution remain disabled pending explicit written permission from FUT-DB. An API key is not redistribution permission.
+- The existing generic sync runner remains disabled and is not yet wired to the FUT-DB API. Do not enable it or create a scheduled job until permission, live response validation, dry-run comparison and a reviewed migration plan are complete.
+- `externalPlayers` remains separate from `communityPlayerPicks`; provider records never become community usage rankings.
+
 
 ## Setup
 1. Keep the Firebase project on Spark.
