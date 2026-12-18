@@ -1,0 +1,38 @@
+name: Validate FUT-DB API
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/futdb-api-validation-migration
+    paths:
+      - "scripts/futdb-client.mjs"
+      - "scripts/validate-futdb-api.mjs"
+      - "tests/futdb-api.test.mjs"
+      - ".github/workflows/validate-futdb.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run FUT-DB adapter tests
+        run: npm run test:futdb
+      - name: Validate live FUT-DB free endpoints
+        env:
+          FUTDB_API_KEY: ${{ secrets.FUTDB_API_KEY }}
+          FUTDB_API_BASE_URL: https://api.fut-db.com
+        run: |
+          if [ -z "$FUTDB_API_KEY" ]; then
+            echo "::error::Add FUTDB_API_KEY in GitHub repository Actions secrets before running live validation."
+            exit 1
+          fi
+          npm run validate:futdb
