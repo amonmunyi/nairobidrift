@@ -15,8 +15,7 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - Owner verification and immutable verified matches.
 - Elo starting at 1,000, K-factor 32, and separate rating tracks per EAFC edition.
 - Opponent head-to-head records and private, owner-scoped opponent strength estimates.
-- Dashboard, match history, analytics, rankings, opponents, tactical notebook and EA FC File Intelligence.
-- Read-only EA FC 25/26/27 squad and Career Mode imports with player, club, standings, fixture and season-stat previews.
+- Dashboard, match history, analytics, rankings, opponents, tactical notebook and a searchable player database with custom comparison and scouting filters.
 - Offline match drafts stored in IndexedDB and synced when the app is online.
 - Installable PWA shell and cached application entry point.
 
@@ -24,7 +23,6 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - React + TypeScript + Vite, deployed as a Render static site from the GitHub `main` branch.
 - Render handles frontend builds, production deployments and automatic pull-request previews.
 - Firebase Authentication and Cloud Firestore remain the account and match-data backend.
-- A separate Node.js 24 Render service verifies Firebase ID tokens and parses EA FC uploads in memory. It does not persist original files or write imported records to Firestore.
 - Firebase Spark remains in use. No Cloud Functions, Firebase Storage or paid OCR is introduced.
 - Browser IndexedDB stores local drafts and screenshot files. Firestore stores extracted stats and screenshot metadata only.
 - GitHub Actions validates the app and deploys Firestore security rules. Frontend hosting is handled by Render, not Firebase Hosting.
@@ -48,6 +46,13 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 - Public display, caching, image use and redistribution remain disabled pending explicit written permission from FUT-DB. An API key is not redistribution permission.
 - The existing generic sync runner remains disabled and is not yet wired to the FUT-DB API. Do not enable it or create a scheduled job until permission, live response validation, dry-run comparison and a reviewed migration plan are complete.
 - `externalPlayers` remains separate from `communityPlayerPicks`; provider records never become community usage rankings.
+
+## Player database and comparison
+
+- The native Players workspace reads approved records from `externalPlayers` and offers search, position/club/nation filters, rating filters, shortlists and side-by-side comparison for up to four players.
+- Missing values such as age, potential, value or wage remain blank; the interface never invents player data.
+- Player records are displayed only when the matching `playerDataMeta/{source}_{edition}` record has `displayApproved: true`. Written data-display permission must be confirmed before enabling this flag.
+- FUT-DB remains the intended provider, but its API access and written display/redistribution permission must be resolved before live catalogue data can be published. The UI can be validated independently of the feed.
 
 ## Setup
 1. Keep the Firebase project on Spark.
