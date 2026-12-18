@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feat/ea-fc-file-intelligence]
+    branches: [main, feat/ea-fc-file-intelligence]
 
 permissions:
   contents: read
