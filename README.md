@@ -37,7 +37,7 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 
 ## External player data
 
-- FUT-DB is NairobiDrift's intended sole external player-data provider. FUT.GG is retired from the product strategy.
+- FUT-DB is NairobiDrift's intended sole external player-data provider. No other external player-data provider is part of the product strategy.
 - The API uses the `X-AUTH-TOKEN` request header and provides paginated player, club, league, nation and rarity catalogues.
 - Run `FUTDB_API_KEY=... npm run validate:futdb` to validate read access. The command is read-only and does not write to Firestore.
 - The API adapter maps FUT-DB card IDs separately from EA resource IDs and preserves nullable attributes. Authenticated image endpoints are not exposed as public image URLs.
