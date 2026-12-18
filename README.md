@@ -59,6 +59,8 @@ A private-first EAFC match tracker, Elo rating system and opponent analytics PWA
 ## Checks
 - `npm run build` runs TypeScript and the production Vite build.
 - `npm run test:domain` tests result and Elo calculations.
+- `npm run test:futdb` tests the FUT-DB response mapper and read-only validator.
+- `npm run validate:futdb` checks the free catalogue endpoints when `FUTDB_API_KEY` is set.
 - `npm run test:rules:emulator` runs Firestore security-rule emulator tests.
 
 ## Important behavior
