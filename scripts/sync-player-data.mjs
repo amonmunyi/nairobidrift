@@ -6,6 +6,10 @@ if (!enabled) {
   process.exit(0);
 }
 
+if (enabled) {
+  throw new Error("FUT-DB production sync is not implemented in this validation-only migration. Use npm run validate:futdb; no database writes are permitted.");
+}
+
 const providerUrl = process.env.PLAYER_DATA_PROVIDER_URL;
 const providerToken = process.env.PLAYER_DATA_PROVIDER_TOKEN;
 const edition = process.env.PLAYER_DATA_EDITION;
