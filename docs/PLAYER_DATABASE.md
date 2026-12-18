@@ -2,31 +2,38 @@
 
 ## Product scope
 
-The Players workspace is a native NairobiDrift page for browsing approved EA FC player records, scouting, shortlisting and comparing up to four players.
+NairobiDrift's native Players workspace is the entry point to two separate player-data products:
 
-## Current capabilities
+- **Career Mode:** overall, potential, age, value, wage and Career Mode attributes.
+- **Ultimate Team:** individual card records, card overall, rarity/version, positions, PlayStyles and card attributes.
 
-- FC 25, FC 26 and FC 27 edition selector.
-- Search by player name, club, nationality, league and position.
-- Filters for primary/alternate position, club, nation, overall, potential, age, PlayStyles and category-level attribute averages.
-- Sort by overall, potential, age or name.
-- Session shortlist and side-by-side comparison of identity, available bio/economy fields, individual attributes and PlayStyles.
-- Missing values remain blank. The interface does not infer or fabricate age, potential, value, wage or ratings.
-- Responsive card grid, comparison table and mobile controls.
+The records use separate schemas. A FUT card rating is never substituted for a Career Mode rating or potential.
+
+## Editions
+
+The data contract supports FC 24, FC 25, FC 26 and FC 27. Provider coverage must be verified separately for every edition and record type before data is imported or shown.
+
+## Current application state
+
+The existing Players page reads the Firestore externalPlayers catalogue and playerDataMeta approval metadata. It currently presents a shared player catalogue and does not yet expose the final Career Mode / Ultimate Team selector. The integration architecture is being introduced in PR #20 before provider ingestion is enabled.
 
 ## Data source and permissions
 
-The page reads externalPlayers and playerDataMeta from Firestore. It only renders player records when the edition's metadata document explicitly has displayApproved: true.
+- EA's FC Community API is currently restricted to EA-approved community partners. NairobiDrift is not listed as an approved partner.
+- FUT-DB is a candidate source for Ultimate Team records only. Its API documentation is available, but public display, caching and redistribution require explicit permission.
+- No Career Mode provider has passed access and rights review.
 
-FUT-DB remains the intended external provider, but a working API key is not a redistribution licence. Its player search, full attributes and price data are premium features, and written permission for public display, caching and image use must be confirmed before enabling displayApproved.
+A working API key or subscription is not a redistribution licence. Do not set playerDataMeta.displayApproved until written permission for the intended use is on file.
 
-The existing FUT-DB API validation remains read-only. This PR does not enable a sync job, change Firestore records, create a scheduled task, or expose authenticated image endpoints.
+## Data quality
 
-## Important data coverage note
+- Missing values remain missing. They are not converted to zero or inferred from another game mode.
+- Player identity and Ultimate Team card identity remain distinct.
+- Every imported record must retain provider ID, provider record ID, edition and retrieval timestamp.
+- Player and card images use neutral placeholders until image rights are confirmed separately.
 
-The current FUT-DB card mapper contains card identity, edition, position, overall, club/nation/league IDs, PlayStyles and attribute groups. It does not currently map Career Mode age, potential, value or wage. Those fields appear as unavailable until a licensed provider supplies them. The interface is structured to display them when present, without pretending the current feed includes them.
+## Validation and production safety
 
-## Validation
+The architecture and provider status are documented in [PLAYER_INTELLIGENCE_ARCHITECTURE.md](./PLAYER_INTELLIGENCE_ARCHITECTURE.md). The FUT-DB validator remains read-only and requires the repository-managed FUTDB_API_KEY secret.
 
-- Existing project build and test workflows run against the new page.
-- A live player catalogue cannot be populated by this PR because provider access and public-display permission remain unresolved.
+No production Firestore records are created, updated, deactivated or deleted by provider discovery. Production display remains blocked until provider access, coverage and written rights have been reviewed.
