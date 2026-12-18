@@ -22,4 +22,5 @@ jobs:
       - run: npm run build
       - run: npm run test:domain
       - run: npm run test:player-data
+      - run: npm run test:futdb
       - run: npm run test:rules:emulator
