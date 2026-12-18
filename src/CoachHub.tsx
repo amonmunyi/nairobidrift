@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BrainCircuit, CheckCircle2, ClipboardList, Crosshair, Shield, Target, TrendingUp } from "lucide-react";
+import { Activity, AlertTriangle, BrainCircuit, CheckCircle2, ClipboardList, Crosshair, Shield, Target, TrendingUp } from "lucide-react";
 import { resultFor, type Match, type Stats } from "./domain";
 import "./coach-hub.css";
 
@@ -31,9 +31,10 @@ export default function CoachHub({ matches }: { matches: Match[] }) {
   const goalsAgainst = sample.reduce((sum, match) => sum + opponentScore(match), 0);
   const avgPossession = average(stats.map(s => s.possession).filter((v): v is number => typeof v === "number"));
   const avgPassAccuracy = average(stats.map(s => s.passAccuracy).filter((v): v is number => typeof v === "number"));
-  const shots = stats.reduce((sum, s) => sum + (s.shots ?? 0), 0);
-  const shotsOnTarget = stats.reduce((sum, s) => sum + (s.shotsOnTarget ?? 0), 0);
-  const shotAccuracy = shots > 0 && stats.some(s => s.shots !== undefined && s.shotsOnTarget !== undefined) ? shotsOnTarget / shots * 100 : undefined;
+  const shootingRows = stats.filter(s => s.shots !== undefined && s.shotsOnTarget !== undefined);
+  const shots = shootingRows.reduce((sum, s) => sum + (s.shots ?? 0), 0);
+  const shotsOnTarget = shootingRows.reduce((sum, s) => sum + (s.shotsOnTarget ?? 0), 0);
+  const shotAccuracy = shots > 0 ? shotsOnTarget / shots * 100 : undefined;
   const xg = stats.map(s => s.xg).filter((v): v is number => typeof v === "number");
   const avgXg = average(xg);
   const avgGoals = sample.length ? goalsFor / sample.length : undefined;
