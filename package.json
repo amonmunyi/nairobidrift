@@ -15,7 +15,8 @@
     "test:player-data": "node --test tests/player-data.test.mjs",
     "validate:futdb": "node scripts/validate-futdb-api.mjs",
     "test:futdb": "node --test tests/futdb-api.test.mjs",
-    "prebuild": "npm run test:domain && npm run test:player-data && npm run test:futdb"
+    "prebuild": "npm run test:domain && npm run test:player-data && npm run test:futdb && npm run test:player-intelligence",
+    "test:player-intelligence": "vitest run tests/player-intelligence.test.ts"
   },
   "dependencies": {
     "firebase": "^12.4.0",
