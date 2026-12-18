@@ -47,6 +47,7 @@
 - [x] Add source IDs, attribution, content hashes and sync timestamps.
 - [x] Add fail-closed scheduled sync runner with change detection and stale-record deactivation.
 - [x] Separate provider player records from NairobiDrift community picks in the Tactics Hub.
-- [ ] Obtain authorised FUT.GG API/feed or partnership access.
-- [ ] Configure Render secret environment variables and a scheduled Cron Job after access is approved.
-- [ ] Validate provider mapping against a licensed sample and run an initial sync.
+- [ ] Validate read access to the FUT-DB free catalogue endpoints.
+- [ ] Obtain written permission for public display, caching and image use.
+- [ ] Implement a FUT-DB adapter and dry-run record comparison after permission is confirmed.
+- [ ] Configure production secrets and scheduled sync only after validation and explicit approval.

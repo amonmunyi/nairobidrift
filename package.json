@@ -12,7 +12,9 @@
     "test:rules": "vitest run tests/firestore.rules.test.ts",
     "test:rules:emulator": "firebase emulators:exec --project nairobidrift-rules-test --only firestore \"npm run test:rules\"",
     "test:domain": "vitest run tests/domain.test.ts",
-    "test:player-data": "node --test tests/player-data.test.mjs"
+    "test:player-data": "node --test tests/player-data.test.mjs",
+    "validate:futdb": "node scripts/validate-futdb-api.mjs",
+    "test:futdb": "node --test tests/futdb-api.test.mjs"
   },
   "dependencies": {
     "firebase": "^12.4.0",

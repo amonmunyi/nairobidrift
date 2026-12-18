@@ -6,6 +6,10 @@ if (!enabled) {
   process.exit(0);
 }
 
+if (enabled) {
+  throw new Error("FUT-DB production sync is not implemented in this validation-only migration. Use npm run validate:futdb; no database writes are permitted.");
+}
+
 const providerUrl = process.env.PLAYER_DATA_PROVIDER_URL;
 const providerToken = process.env.PLAYER_DATA_PROVIDER_TOKEN;
 const edition = process.env.PLAYER_DATA_EDITION;
@@ -17,7 +21,10 @@ if (!providerUrl || !providerToken || !edition || !projectId || !serviceAccountR
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
 const now = new Date().toISOString();
-const source = process.env.PLAYER_DATA_SOURCE || "futgg";
+const source = process.env.PLAYER_DATA_SOURCE;
+if (source !== "futdb") {
+  throw new Error("PLAYER_DATA_SOURCE must be explicitly set to futdb before sync can run.");
+}
 
 function assetUrl(...values) {
   const candidate = values.find(value => typeof value === "string" && value.trim());

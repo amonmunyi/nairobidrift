@@ -1,9 +1,26 @@
-export type PlayerDataSource = "futgg" | "manual" | "other";
+export type PlayerDataSource = "futdb" | "manual" | "other";
 
 export type ExternalPlayer = {
   id: string;
   source: PlayerDataSource;
   sourceId: string;
+  /** FUT-DB card ID. Kept separate from the underlying player identity. */
+  futdbId?: number;
+  /** EA card resource ID, when supplied by FUT-DB. */
+  resourceId?: number;
+  resourceBaseId?: number;
+  clubId?: number;
+  leagueId?: number;
+  nationId?: number;
+  rarityId?: number;
+  cardVersion?: string;
+  alternatePositions?: string[];
+  playStyles?: string[];
+  playStylesPlus?: string[];
+  roles?: string[];
+  rolesPlusPlus?: string[];
+  attributes?: Record<string, Record<string, number | null>>;
+  providerImagePath?: string;
   edition: string;
   name: string;
   normalizedName: string;

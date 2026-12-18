@@ -51,7 +51,7 @@ export default function TacticsIntelligence() {
   }
   function reset() { setRoles({});setBuildUp("Balanced");setDefence("Balanced");setLine(60);setNotice("Builder reset to its starting setup."); }
   return <section className="nd-tactics-lab">
-    <div className="nd-lab-intro"><div><span className="eyebrow">NAIROBIDRIFT ORIGINAL</span><h2>Build your game plan.</h2><p>Explore a formation, tune its tactical identity and assign roles. This is your editable blueprint, not an imported FUT.GG tactic code.</p></div><span className="nd-lab-mark"><Sparkles size={22}/> TACTICS LAB</span></div>
+    <div className="nd-lab-intro"><div><span className="eyebrow">NAIROBIDRIFT ORIGINAL</span><h2>Build your game plan.</h2><p>Explore a formation, tune its tactical identity and assign roles. This is your editable blueprint, not an imported third-party tactic code.</p></div><span className="nd-lab-mark"><Sparkles size={22}/> TACTICS LAB</span></div>
     <div className="nd-lab-layout">
       <div className="nd-lab-main">
         <section className="panel nd-pitch-panel">
