@@ -10,7 +10,7 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   if (error?.status === 401) {
-    console.error("The API key was rejected. Check the key in your local environment.");
+    console.error("The API key was rejected. Check the FUTDB_API_KEY repository secret.");
   } else if (error?.status === 402 || error?.status === 403) {
     console.error("This endpoint may require a different account permission or subscription.");
   } else if (error?.status === 429) {
