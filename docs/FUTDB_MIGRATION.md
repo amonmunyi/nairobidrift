@@ -2,7 +2,7 @@
 
 ## Decision
 
-FUT-DB is NairobiDrift's intended sole external player-data provider. FUT.GG is retired from the product plan. NairobiDrift community submissions and match statistics remain independent first-party data.
+FUT-DB is NairobiDrift's intended sole external player-data provider. No other external player-data provider is part of the product plan. NairobiDrift community submissions and match statistics remain independent first-party data.
 
 ## API contract verified from the published OpenAPI document
 
