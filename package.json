@@ -6,7 +6,7 @@
   "description": "EAFC match tracking and performance analytics",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/prepare-ocr-assets.mjs && tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty false",
     "test:rules": "vitest run tests/firestore.rules.test.ts",
