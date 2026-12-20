@@ -33,4 +33,32 @@ describe("EA FC screenshot extraction",()=>{
   const r=parseScreenshotWords([word("Shots",500,100,10),word("8",350,100),word("14",700,100)],1000,500);
   expect(r.homeStats.shots).toBeUndefined();expect(r.recognized).toBe(0);
  });
+ it("reads paired values from an isolated central-table crop",()=>{
+  // Coordinates model the tighter, enlarged crop used for photographed TV screens.
+  const words=[
+   word("Possession",500,100),word("42%",120,100),word("58%",880,100),
+   word("Ball",450,130),word("Recovery",500,130),word("Time",555,130),
+   word("6",120,130),word("5",880,130),
+   word("Shots",500,160),word("9",120,160),word("11",880,160),
+   word("Expected",455,190),word("Goals",535,190),word("2.1",120,190),word("4.3",880,190),
+   word("Passes",500,220),word("134",120,220),word("108",880,220)
+  ];
+  const r=parseScreenshotWords(words,1000,500);
+  expect(r.homeStats.possession).toBe(42);expect(r.awayStats.possession).toBe(58);
+  expect(r.homeStats.ballRecoveryTime).toBe(6);expect(r.awayStats.ballRecoveryTime).toBe(5);
+  expect(r.homeStats.shots).toBe(9);expect(r.awayStats.shots).toBe(11);
+  expect(r.homeStats.xg).toBe(2.1);expect(r.awayStats.xg).toBe(4.3);
+  expect(r.homeStats.passes).toBe(134);expect(r.awayStats.passes).toBe(108);
+ });
+ it("does not treat numeric OCR tokens as part of a multi-word stat label",()=>{
+  const words=[
+   word("Ball",470,100),word("Recovery",520,100),word("Time",580,100),
+   word("6",350,100),word("5",700,100),word("Shots",500,130),
+   word("8",350,130),word("14",700,130)
+  ];
+  const r=parseScreenshotWords(words,1000,500);
+  expect(r.homeStats.ballRecoveryTime).toBe(6);expect(r.awayStats.ballRecoveryTime).toBe(5);
+  expect(r.homeStats.shots).toBe(8);expect(r.awayStats.shots).toBe(14);
+ });
+
 });
