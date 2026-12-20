@@ -115,15 +115,21 @@ export async function readMatchScreenshot(file:File):Promise<ScreenshotReadResul
   // Full-frame passes retain the three side accuracy indicators. The isolated
   // table passes prioritise paired central statistics on photographed displays.
   const passes:[ImageRegion,"contrast"|"threshold"][]=[
-   ["full","contrast"],["central-table","contrast"],
-   ["full","threshold"],["central-table","threshold"]
+   ["central-table","contrast"],["full","contrast"],
+   ["central-table","threshold"],["full","threshold"]
   ];
   for(const [region,mode] of passes){
    const canvas=await canvasFor(file,mode,region);
    const {data}=await worker.recognize(canvas) as {data:OCRData};
    const result=parseScreenshotWords(data.words??[],canvas.width,canvas.height);
-   const homeStats={...combined.homeStats,...result.homeStats};
-   const awayStats={...combined.awayStats,...result.awayStats};
+   const relevantKeys=region==="central-table"?labels:sideLabels;
+   const homeStats={...combined.homeStats},awayStats={...combined.awayStats};
+   // Keep the first complete pair from the most targeted pass. Later, noisier
+   // threshold passes may fill gaps but must not overwrite an earlier reading.
+   for(const item of relevantKeys){
+    if(homeStats[item.key]===undefined&&result.homeStats[item.key]!==undefined)homeStats[item.key]=result.homeStats[item.key];
+    if(awayStats[item.key]===undefined&&result.awayStats[item.key]!==undefined)awayStats[item.key]=result.awayStats[item.key];
+   }
    const recognized=labels.concat(sideLabels).filter(item=>homeStats[item.key]!==undefined&&awayStats[item.key]!==undefined).length;
    const uncertain=labels.concat(sideLabels).filter(item=>homeStats[item.key]===undefined||awayStats[item.key]===undefined).map(item=>item.key);
    combined={homeStats,awayStats,recognized,uncertain};
