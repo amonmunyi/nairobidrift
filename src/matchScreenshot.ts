@@ -80,8 +80,16 @@ function canvasFor(file:File,mode:"contrast"|"threshold"):Promise<HTMLCanvasElem
   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not load this image."));};img.src=url;
  });
 }
+async function createLocalOcrWorker(){
+ const {createWorker}=await import("tesseract.js");
+ return createWorker("eng",1,{workerPath:"/ocr/worker.min.js",langPath:"/ocr/lang",corePath:"/ocr/core",cacheMethod:"write"});
+}
+export async function prepareMatchScreenshotOcr():Promise<void>{
+ const worker=await createLocalOcrWorker();
+ await worker.terminate();
+}
 export async function readMatchScreenshot(file:File):Promise<ScreenshotReadResult>{
- const {createWorker}=await import("tesseract.js"),worker=await createWorker("eng");
+ const worker=await createLocalOcrWorker();
  try{
   let best:ScreenshotReadResult={homeStats:{},awayStats:{},recognized:0,uncertain:[]};
   for(const mode of ["contrast","threshold"] as const){
