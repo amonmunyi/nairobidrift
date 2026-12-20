@@ -1,40 +1,7 @@
-{
-  "name": "nairobidrift",
-  "version": "0.2.0",
-  "private": true,
-  "type": "module",
-  "description": "EAFC match tracking and performance analytics",
-  "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc -b --pretty false",
-    "test:rules": "vitest run tests/firestore.rules.test.ts",
-    "test:rules:emulator": "firebase emulators:exec --project nairobidrift-rules-test --only firestore \"npm run test:rules\"",
-    "test:domain": "vitest run tests/domain.test.ts",
-    "test:player-data": "node --test tests/player-data.test.mjs",
-    "validate:futdb": "node scripts/validate-futdb-api.mjs",
-    "test:futdb": "node --test tests/futdb-api.test.mjs",
-    "test:ingestion": "node --test tests/player-ingestion.test.mjs",
-    "sync:players": "node scripts/sync-player-data.mjs",
-    "prebuild": "npm run test:domain && npm run test:player-data && npm run test:futdb && npm run test:ingestion && npm run test:player-intelligence",
-    "test:player-intelligence": "vitest run tests/player-intelligence.test.ts"
-  },
-  "dependencies": {
-    "firebase": "^12.4.0",
-    "lucide-react": "^0.468.0",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
-    "tesseract.js": "^6.0.1"
-  },
-  "devDependencies": {
-    "@types/react": "^19.1.12",
-    "@types/react-dom": "^19.1.9",
-    "@vitejs/plugin-react": "^5.0.2",
-    "@firebase/rules-unit-testing": "^5.0.0",
-    "firebase-tools": "^14.15.2",
-    "typescript": "^5.9.2",
-    "vite": "^7.1.5",
-    "vitest": "^3.2.4"
-  }
-}
+export type Stats = { goals?:number; shots?:number; shotsOnTarget?:number; possession?:number; passes?:number; passAccuracy?:number; shotAccuracy?:number; dribbleSuccess?:number; ballRecoveryTime?:number; tacklesWon?:number; freeKicks?:number; penaltyKicks?:number; tackles?:number; interceptions?:number; clearances?:number; saves?:number; corners?:number; fouls?:number; yellowCards?:number; redCards?:number; offsides?:number; xg?:number };
+export type Match = { id:string; ownerUid:string; status:"draft"|"pending_review"|"verified"; ranked:boolean; playedAt:string; edition:string; season:string; opponentId:string; opponentName:string; userSide:"home"|"away"; homeScore:number; awayScore:number; homeStats:Stats; awayStats:Stats; notes?:string; screenshotAttached?:boolean; verifiedBy?:string; verifiedAt?:unknown; };
+export type Opponent = { id:string; ownerUid:string; displayName:string; rating:number; ratings?:Record<string,number>; matches:number; wins:number; losses:number; draws:number };
+export const statFields: {key:keyof Stats;label:string;unit?:string}[] = [{key:"goals",label:"Goals"},{key:"shots",label:"Shots"},{key:"shotsOnTarget",label:"Shots on target"},{key:"possession",label:"Possession",unit:"%"},{key:"passes",label:"Passes"},{key:"passAccuracy",label:"Pass accuracy",unit:"%"},{key:"shotAccuracy",label:"Shot accuracy",unit:"%"},{key:"dribbleSuccess",label:"Dribble success",unit:"%"},{key:"ballRecoveryTime",label:"Ball recovery time",unit:"s"},{key:"tackles",label:"Tackles"},{key:"tacklesWon",label:"Tackles won"},{key:"interceptions",label:"Interceptions"},{key:"clearances",label:"Clearances"},{key:"saves",label:"Saves"},{key:"corners",label:"Corners"},{key:"fouls",label:"Fouls"},{key:"yellowCards",label:"Yellow cards"},{key:"redCards",label:"Red cards"},{key:"offsides",label:"Offsides"},{key:"xg",label:"Expected goals"},{key:"freeKicks",label:"Free kicks"},{key:"penaltyKicks",label:"Penalty kicks"}];
+export function resultFor(m:Match){const a=m.userSide==="home"?m.homeScore:m.awayScore,b=m.userSide==="home"?m.awayScore:m.homeScore;return a>b?"W":a<b?"L":"D";}
+export function eloChange(player:number,opponent:number,score:number,k=32){const expected=1/(1+Math.pow(10,(opponent-player)/400));return Math.round(k*(score-expected));}
+export function average(values:number[]){return values.length?values.reduce((a,b)=>a+b,0)/values.length:0;}
