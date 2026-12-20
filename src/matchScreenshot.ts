@@ -33,10 +33,19 @@ function clusterRows(words:OCRWord[],height:number):OCRWord[][]{
  return rows;
 }
 function findLabel(rows:OCRWord[][],names:string[]){
+ // Numeric stat values must never participate in label matching. Previously, flattening
+ // three adjacent rows let values such as 41 and 8 shift the label's Y coordinate,
+ // causing the possession value to be reused for the shots row.
  for(let i=0;i<rows.length;i++)for(let span=1;span<=3&&i+span<=rows.length;span++){
-  const group=rows.slice(i,i+span).flat().sort((a,b)=>center(a).x-center(b).x);
+  const group=rows.slice(i,i+span).flat()
+   .filter(w=>!/^\\s*\\d+(?:[.,]\\d+)?%?\\s*$/.test(w.text))
+   .sort((a,b)=>center(a).x-center(b).x);
   const text=group.map(w=>normalize(w.text)).join("");
-  if(names.some(n=>text.includes(normalize(n))))return {words:group,y:group.reduce((s,w)=>s+center(w).y,0)/group.length};
+  if(names.some(n=>text.includes(normalize(n)))){
+   const matched=group.filter(w=>names.some(n=>normalize(n).includes(normalize(w.text))||normalize(w.text).includes(normalize(n))));
+   const labelWords=matched.length?matched:group;
+   return {words:labelWords,y:labelWords.reduce((s,w)=>s+center(w).y,0)/labelWords.length};
+  }
  }
 }
 export function parseScreenshotWords(input:OCRWord[],width:number,height:number):ScreenshotReadResult{
