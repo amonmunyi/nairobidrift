@@ -38,7 +38,7 @@ function findLabel(rows:OCRWord[][],names:string[]){
  // causing the possession value to be reused for the shots row.
  for(let i=0;i<rows.length;i++)for(let span=1;span<=3&&i+span<=rows.length;span++){
   const group=rows.slice(i,i+span).flat()
-   .filter(w=>!/^\\s*\\d+(?:[.,]\\d+)?%?\\s*$/.test(w.text))
+   .filter(w=>!/^\s*\d+(?:[.,]\d+)?%?\s*$/.test(w.text))
    .sort((a,b)=>center(a).x-center(b).x);
   const text=group.map(w=>normalize(w.text)).join("");
   if(names.some(n=>text.includes(normalize(n)))){
