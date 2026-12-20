@@ -20,7 +20,16 @@ describe("EA FC screenshot statistics extraction",()=>{
     expect(result.homeStats.passes).toBe(118);
     expect(result.awayStats.passes).toBe(147);
   });
-  it("reads percentage indicators independently for both teams",()=>{\n    const words=[word("91%",220,220),word("DRIBBLE",220,250),word("SUCCESS",260,250),word("RATE",300,250),word("85%",780,220),word("DRIBBLE",700,250),word("SUCCESS",740,250),word("RATE",780,250)];\n    const result=parseScreenshotWords(words,1000,500);\n    expect(result.homeStats.dribbleSuccess).toBe(91);\n    expect(result.awayStats.dribbleSuccess).toBe(85);\n  });\n  it("does not invent a missing team value",()=>{
+  it("reads percentage indicators independently for both teams",()=>{
+    const words=[
+      word("91%",220,220),word("DRIBBLE",220,250),word("SUCCESS",260,250),word("RATE",300,250),
+      word("85%",780,220),word("DRIBBLE",700,250),word("SUCCESS",740,250),word("RATE",780,250)
+    ];
+    const result=parseScreenshotWords(words,1000,500);
+    expect(result.homeStats.dribbleSuccess).toBe(91);
+    expect(result.awayStats.dribbleSuccess).toBe(85);
+  });
+  it("does not invent a missing team value",()=>{
     const result=parseScreenshotWords([word("Shots",500,100),word("8",350,100)],1000,500);
     expect(result.homeStats.shots).toBeUndefined();
     expect(result.awayStats.shots).toBeUndefined();
