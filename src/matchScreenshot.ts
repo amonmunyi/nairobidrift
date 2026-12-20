@@ -69,15 +69,35 @@ export function parseScreenshotWords(input:OCRWord[],width:number,height:number)
  }
  return {homeStats,awayStats,recognized,uncertain:[...new Set(uncertain)]};
 }
-function canvasFor(file:File,mode:"contrast"|"threshold"):Promise<HTMLCanvasElement>{
+type ImageRegion="full"|"central-table";
+function canvasFor(file:File,mode:"contrast"|"threshold",region:ImageRegion="full"):Promise<HTMLCanvasElement>{
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(3.5,Math.max(1.5,2200/Math.max(img.naturalWidth,img.naturalHeight)));const canvas=document.createElement("canvas");canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);const ctx=canvas.getContext("2d");if(!ctx){reject(new Error("Image processing is unavailable."));return;}
-   ctx.drawImage(img,0,0,canvas.width,canvas.height);const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
-   for(let i=0;i<frame.data.length;i+=4){const gray=.299*frame.data[i]+.587*frame.data[i+1]+.114*frame.data[i+2];const value=mode==="threshold"?(gray>155?255:0):Math.max(0,Math.min(255,(gray-112)*1.65+128));frame.data[i]=frame.data[i+1]=frame.data[i+2]=value;}
+  img.onload=()=>{
+   URL.revokeObjectURL(url);
+   // EA FC match screens place the paired stat table in the middle third.
+   // Cropping this region removes stadium detail and large side indicators,
+   // giving OCR more pixels per label/value without losing the full-image pass.
+   const sx=region==="central-table"?img.naturalWidth*.25:0;
+   const sy=region==="central-table"?img.naturalHeight*.18:0;
+   const sw=region==="central-table"?img.naturalWidth*.5:img.naturalWidth;
+   const sh=region==="central-table"?img.naturalHeight*.78:img.naturalHeight;
+   const scale=Math.min(4,Math.max(2,2600/Math.max(sw,sh)));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.round(sw*scale);canvas.height=Math.round(sh*scale);
+   const ctx=canvas.getContext("2d");
+   if(!ctx){reject(new Error("Image processing is unavailable."));return;}
+   ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+   const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
+   for(let i=0;i<frame.data.length;i+=4){
+    const gray=.299*frame.data[i]+.587*frame.data[i+1]+.114*frame.data[i+2];
+    const value=mode==="threshold"?(gray>148?255:0):Math.max(0,Math.min(255,(gray-104)*1.8+132));
+    frame.data[i]=frame.data[i+1]=frame.data[i+2]=value;
+   }
    ctx.putImageData(frame,0,0);resolve(canvas);
   };
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not load this image."));};img.src=url;
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not load this image."));};
+  img.src=url;
  });
 }
 async function createLocalOcrWorker(){
@@ -91,13 +111,24 @@ export async function prepareMatchScreenshotOcr():Promise<void>{
 export async function readMatchScreenshot(file:File):Promise<ScreenshotReadResult>{
  const worker=await createLocalOcrWorker();
  try{
-  let best:ScreenshotReadResult={homeStats:{},awayStats:{},recognized:0,uncertain:[]};
-  for(const mode of ["contrast","threshold"] as const){
-   const canvas=await canvasFor(file,mode),{data}=await worker.recognize(canvas) as {data:OCRData};
+  let combined:ScreenshotReadResult={homeStats:{},awayStats:{},recognized:0,uncertain:labels.map(x=>x.key).concat(sideLabels.map(x=>x.key))};
+  // Full-frame passes retain the three side accuracy indicators. The isolated
+  // table passes prioritise paired central statistics on photographed displays.
+  const passes:[ImageRegion,"contrast"|"threshold"][]=[
+   ["full","contrast"],["central-table","contrast"],
+   ["full","threshold"],["central-table","threshold"]
+  ];
+  for(const [region,mode] of passes){
+   const canvas=await canvasFor(file,mode,region);
+   const {data}=await worker.recognize(canvas) as {data:OCRData};
    const result=parseScreenshotWords(data.words??[],canvas.width,canvas.height);
-   if(result.recognized>best.recognized)best=result;
-   if(best.recognized===labels.length+sideLabels.length)break;
+   const homeStats={...combined.homeStats,...result.homeStats};
+   const awayStats={...combined.awayStats,...result.awayStats};
+   const recognized=labels.concat(sideLabels).filter(item=>homeStats[item.key]!==undefined&&awayStats[item.key]!==undefined).length;
+   const uncertain=labels.concat(sideLabels).filter(item=>homeStats[item.key]===undefined||awayStats[item.key]===undefined).map(item=>item.key);
+   combined={homeStats,awayStats,recognized,uncertain};
+   if(recognized===labels.length+sideLabels.length)break;
   }
-  return best;
+  return combined;
  }finally{await worker.terminate();}
 }
