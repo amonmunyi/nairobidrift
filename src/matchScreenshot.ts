@@ -44,8 +44,8 @@ function clusterRows(words:OCRWord[],height:number):OCRWord[][]{
   return rows;
 }
 function setPair(home:Stats,away:Stats,key:keyof Stats,left:number|undefined,right:number|undefined){
-  if(left!==undefined)(home as Record<string,number>)[key]=left;
-  if(right!==undefined)(away as Record<string,number>)[key]=right;
+  if(left!==undefined)home[key]=left;
+  if(right!==undefined)away[key]=right;
 }
 export function parseScreenshotWords(words:OCRWord[],width:number,height:number):ScreenshotReadResult{
   const homeStats:Stats={},awayStats:Stats={},uncertain:string[]=[];
@@ -65,9 +65,10 @@ export function parseScreenshotWords(words:OCRWord[],width:number,height:number)
   }
   for(const metric of sideLabels){
     for(const side of ["home","away"] as const){
-      const labelWord=words.find(w=>w.confidence>=25&&metric.aliases.some(a=>clean(w.text).includes(a))&&((side==="home"?center(w).x<width*.5:center(w).x>=width*.5)));
-      if(!labelWord)continue;
-      const p=center(labelWord), candidates=words.map(w=>({w,p:center(w),v:numeric(w)})).filter(v=>v.v!==undefined&&v.w.text.includes("%")&&(side==="home"?v.p.x<width*.5:v.p.x>=width*.5)&&Math.abs(v.p.y-p.y)<height*.2);
+      const labelRow=rows.find(row=>metric.aliases.some(alias=>clean(row.map(w=>w.text).join(" ")).includes(alias))&&row.reduce((n,w)=>n+center(w).x,0)/row.length<(side==="home"?width*.5:width)&&row.reduce((n,w)=>n+center(w).x,0)/row.length>=(side==="home"?0:width*.5));
+      if(!labelRow)continue;
+      const p={x:labelRow.reduce((n,w)=>n+center(w).x,0)/labelRow.length,y:labelRow.reduce((n,w)=>n+center(w).y,0)/labelRow.length};
+      const candidates=words.map(w=>({w,p:center(w),v:numeric(w)})).filter(v=>v.v!==undefined&&v.w.text.includes("%")&&(side==="home"?v.p.x<width*.5:v.p.x>=width*.5)&&Math.abs(v.p.y-p.y)<height*.2);
       const nearest=candidates.sort((a,b)=>Math.hypot(a.p.x-p.x,a.p.y-p.y)-Math.hypot(b.p.x-p.x,b.p.y-p.y))[0];
       if(nearest&&nearest.v!==undefined){(side==="home"?homeStats:awayStats)[metric.key]=nearest.v;recognized++;}
     }
